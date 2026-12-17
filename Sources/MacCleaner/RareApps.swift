@@ -76,7 +76,7 @@ enum RareApps {
         let now = Date()
         let rootPaths = Set(roots.map { $0.standardizedFileURL.path })
         var out: [RareApp] = []
-        for app in AppScanner.installedApps() {
+        for app in AppScanner.installedApps() where !Exclusions.isExcluded(app.url) {
             if !NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID).isEmpty { continue }
             let used = md(app.url, "kMDItemLastUsedDate")
             let added = md(app.url, "kMDItemDateAdded") ?? FS.modified(app.url) ?? now
@@ -246,7 +246,7 @@ final class RareAppsModel: ObservableObject {
 
     func trash(_ app: RareApp) {
         do {
-            try FS.fm.trashItem(at: app.url, resultingItemURL: nil)
+            try Trash.move(app.url, size: FS.size(of: app.url), source: L("Редкие приложения"))
             apps.removeAll { $0.id == app.id }
             status = L("{0} перемещено в Корзину. Хвосты в ~/Library можно убрать в «Деинсталляторе».", app.name)
         } catch {

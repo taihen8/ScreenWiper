@@ -1,5 +1,8 @@
 import Foundation
 
+/// Что делать с выбранным: убрать в Корзину или (для iCloud) оставить только в облаке.
+enum CleanAction { case trash, evict }
+
 final class ScanModel: ObservableObject {
     @Published var items: [CleanItem] = []
     @Published var isBusy = false
@@ -7,8 +10,15 @@ final class ScanModel: ObservableObject {
     @Published var status: String?
 
     var scanner: () -> [CleanItem]
+    /// Название раздела — для Истории.
+    let source: String
+    let action: CleanAction
 
-    init(scanner: @escaping () -> [CleanItem]) { self.scanner = scanner }
+    init(source: String = "", action: CleanAction = .trash, scanner: @escaping () -> [CleanItem]) {
+        self.source = source
+        self.action = action
+        self.scanner = scanner
+    }
 
     var selected: [CleanItem] { items.filter(\.selected) }
 
@@ -34,7 +44,9 @@ final class ScanModel: ObservableObject {
         status = nil
         let scanner = self.scanner
         DispatchQueue.global(qos: .userInitiated).async {
-            let res = scanner().sorted { $0.size > $1.size }
+            let res = scanner()
+                .filter { !Exclusions.isExcluded($0.url) }
+                .sorted { $0.size > $1.size }
             DispatchQueue.main.async {
                 self.items = res
                 self.isBusy = false
@@ -43,7 +55,21 @@ final class ScanModel: ObservableObject {
         }
     }
 
-    func trashSelected() {
+    /// Исключить из всех списков навсегда (до удаления из Настроек).
+    func exclude(_ item: CleanItem) {
+        Exclusions.add(item.url)
+        items.removeAll { $0.id == item.id }
+    }
+
+    func performSelected() {
+        switch action {
+        case .trash: trashSelected()
+        case .evict: evictSelected()
+        }
+    }
+
+    /// iCloud: убрать локальную копию, файл остаётся в облаке.
+    func evictSelected() {
         let targets = selected
         guard !targets.isEmpty else { return }
         isBusy = true
@@ -53,7 +79,38 @@ final class ScanModel: ObservableObject {
             var failed: [String] = []
             for it in targets {
                 do {
-                    try FileManager.default.trashItem(at: it.url, resultingItemURL: nil)
+                    try FileManager.default.evictUbiquitousItem(at: it.url)
+                    done.insert(it.id)
+                    freed += it.size
+                } catch {
+                    failed.append(it.title)
+                }
+            }
+            DispatchQueue.main.async {
+                self.items.removeAll { done.contains($0.id) }
+                self.isBusy = false
+                var msg = L("Оставлено только в iCloud: {0} шт., освобождается {1}. Файлы на месте и скачаются, когда ты их откроешь.", done.count, formatBytes(freed))
+                if !failed.isEmpty {
+                    msg += L("\nНе удалось ({0}): {1}", failed.count, failed.prefix(5).joined(separator: ", "))
+                        + (failed.count > 5 ? "…" : "")
+                }
+                self.status = msg
+            }
+        }
+    }
+
+    func trashSelected() {
+        let targets = selected
+        let source = self.source
+        guard !targets.isEmpty else { return }
+        isBusy = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            var done = Set<UUID>()
+            var freed: Int64 = 0
+            var failed: [String] = []
+            for it in targets {
+                do {
+                    try Trash.move(it.url, size: it.size, source: source)
                     done.insert(it.id)
                     freed += it.size
                 } catch {

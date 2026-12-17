@@ -60,7 +60,40 @@ enum JunkScanner {
             L("Кэш npm. Пакеты скачаются заново при следующей установке."), .safe, true)
         add(h.appendingPathComponent(".gradle/caches"), "Gradle caches", L("Разработка"),
             L("Кэш Gradle. Зависимости скачаются заново при сборке."), .safe, true)
-        for dir in FS.children(h.appendingPathComponent(".cache")) {
+        add(FS.lib("pnpm/store"), "pnpm store", L("Разработка"),
+            L("Общее хранилище пакетов pnpm. Пакеты скачаются заново при следующей установке."), .safe, true)
+        add(h.appendingPathComponent(".yarn/berry/cache"), "Yarn cache", L("Разработка"),
+            L("Кэш Yarn. Пакеты скачаются заново при следующей установке."), .safe, true)
+
+        // 3а. ИИ: локальные модели — большие, но скачивать их долго, поэтому ничего не отмечено
+        let ai = L("ИИ-модели и редакторы кода")
+        let modelEffect = L("Скачанные локальные модели ИИ. Если ими пользуешься, придётся скачать заново — это может занять часы.")
+        add(h.appendingPathComponent(".ollama/models"), L("Модели Ollama"), ai, modelEffect, .review, false)
+        add(h.appendingPathComponent(".lmstudio/models"), L("Модели LM Studio"), ai, modelEffect, .review, false)
+        add(h.appendingPathComponent(".cache/lm-studio/models"), L("Модели LM Studio"), ai, modelEffect, .review, false)
+        add(h.appendingPathComponent(".cache/huggingface"), L("Кэш Hugging Face"), ai, modelEffect, .review, false)
+        add(FS.lib("Application Support/DiffusionBee"), "DiffusionBee", ai, modelEffect, .review, false)
+
+        // 3б. Кэши редакторов кода и ИИ-приложений на Electron
+        let editors = ["Code", "Cursor", "Windsurf", "Claude", "ChatGPT", "Slack", "discord", "Notion"]
+        let cacheDirs = ["Cache", "CachedData", "Code Cache", "GPUCache", "CachedExtensionVSIXs",
+                         "Service Worker/CacheStorage", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache"]
+        let runningNames = Set(NSWorkspace.shared.runningApplications.compactMap { $0.localizedName?.lowercased() })
+        for app in editors {
+            let base = FS.lib("Application Support").appendingPathComponent(app)
+            guard FS.exists(base) else { continue }
+            let display = app == "Code" ? "VS Code" : app
+            let running = runningNames.contains(app.lowercased()) || (app == "Code" && runningNames.contains("visual studio code"))
+            for c in cacheDirs {
+                add(base.appendingPathComponent(c), "\(display) · \(c)", ai,
+                    running
+                        ? L("Кэш приложения {0}, пересоздаётся сам. Сейчас {0} запущено — закрой его перед очисткой.", display)
+                        : L("Кэш приложения {0}, пересоздаётся сам. Настройки, чаты и расширения не затрагиваются.", display),
+                    running ? .caution : .safe, !running)
+            }
+        }
+
+        for dir in FS.children(h.appendingPathComponent(".cache")) where !["huggingface", "lm-studio"].contains(dir.lastPathComponent) {
             add(dir, "~/.cache/" + dir.lastPathComponent, L("Разработка"),
                 L("Кэш CLI-утилиты. Внимание: здесь могут лежать скачанные модели ИИ (huggingface и т.п.) — придётся качать заново."),
                 .caution, false)

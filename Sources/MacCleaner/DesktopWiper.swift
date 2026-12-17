@@ -116,6 +116,7 @@ enum DesktopSorter {
             if v.isDirectory == true && v.isPackage != true { continue }   // папки не трогаем
             let e = u.pathExtension.lowercased()
             if e == "app" { continue }                                     // приложения тоже
+            if Exclusions.isExcluded(u) { continue }                       // «никогда не трогать»
 
             let md = spotlight(u)
             let target = folder(for: u, isScreenCapture: md.isScreenCapture)
