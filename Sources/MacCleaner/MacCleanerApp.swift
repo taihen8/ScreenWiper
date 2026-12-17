@@ -12,6 +12,10 @@ struct ScreenWiperApp: App {
         }
         .windowStyle(.hiddenTitleBar)
 
+        Settings {
+            SettingsView()
+        }
+
         MenuBarExtra {
             MenuBarView().environmentObject(monitor)
         } label: {

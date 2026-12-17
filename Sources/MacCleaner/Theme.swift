@@ -4,12 +4,21 @@ import AppKit
 // MARK: - Палитра: бумага, тушь, киноварь
 
 enum Theme {
-    static let red = Color(red: 0.80, green: 0.10, blue: 0.13)
-    static let ink = Color(red: 0.08, green: 0.08, blue: 0.08)
-    static let paper = Color.white
-    static let mist = Color(white: 0.965)
-    static let hair = Color(white: 0.87)
-    static let muted = Color(white: 0.46)
+    // Светлая тема — бумага и тушь; тёмная — тушь и бумага, киноварь чуть ярче.
+    static let red = dynamic(light: NSColor(red: 0.80, green: 0.10, blue: 0.13, alpha: 1),
+                             dark: NSColor(red: 0.95, green: 0.27, blue: 0.27, alpha: 1))
+    static let ink = dynamic(light: NSColor(red: 0.08, green: 0.08, blue: 0.08, alpha: 1),
+                             dark: NSColor(white: 0.93, alpha: 1))
+    static let paper = dynamic(light: .white, dark: NSColor(white: 0.11, alpha: 1))
+    static let mist = dynamic(light: NSColor(white: 0.965, alpha: 1), dark: NSColor(white: 0.16, alpha: 1))
+    static let hair = dynamic(light: NSColor(white: 0.87, alpha: 1), dark: NSColor(white: 0.26, alpha: 1))
+    static let muted = dynamic(light: NSColor(white: 0.46, alpha: 1), dark: NSColor(white: 0.62, alpha: 1))
+
+    static func dynamic(light: NSColor, dark: NSColor) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+        })
+    }
 
     static func title(_ size: CGFloat = 28) -> Font { .system(size: size, weight: .light, design: .serif) }
     static func label(_ size: CGFloat = 12) -> Font { .system(size: size, weight: .regular) }
@@ -55,7 +64,7 @@ struct InkButton: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let fg: Color = kind == .outline ? Theme.ink : .white
+        let fg: Color = kind == .outline ? Theme.ink : (kind == .primary ? Theme.paper : .white)
         let bg: Color = kind == .primary ? Theme.ink : (kind == .danger ? Theme.red : Color.clear)
         let border: Color = kind == .danger ? Theme.red : Theme.ink
         return configuration.label
@@ -87,7 +96,7 @@ struct InkCheckbox: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(alignment: .top, spacing: 12) {
             ZStack {
-                Rectangle().fill(configuration.isOn ? Theme.red : Color.white)
+                Rectangle().fill(configuration.isOn ? Theme.red : Theme.paper)
                 Rectangle().stroke(configuration.isOn ? Theme.red : Theme.ink.opacity(0.45), lineWidth: 1)
                 if configuration.isOn {
                     Image(systemName: "checkmark")

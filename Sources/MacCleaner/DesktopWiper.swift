@@ -62,6 +62,7 @@ enum DesktopSorter {
         let e = url.pathExtension.lowercased()
         let videoExt = ext["Videos"] ?? []
         if n.hasPrefix("screen recording") || n.hasPrefix("запись экрана") || n.hasPrefix("запис екрана")
+            || n.hasPrefix("bildschirmaufnahme") || n.hasPrefix("grabación de pantalla")
             || ((isScreenCapture || ClutterScanner.screenshotPrefixes.contains(where: { n.hasPrefix($0) })) && videoExt.contains(e)) {
             return "Screen Recordings"
         }
@@ -122,12 +123,12 @@ enum DesktopSorter {
             let key = u.lastPathComponent.precomposedStringWithCanonicalMapping
 
             if incomplete.contains(e) {
-                reason = "Ещё скачивается"
+                reason = L("Ещё скачивается")
             } else if let positions {
                 if let p = positions[key] {
-                    if p.x < leftLimit { reason = "Лежит в левой части стола" }
+                    if p.x < leftLimit { reason = L("Лежит в левой части стола") }
                 } else {
-                    reason = "Finder не сообщил позицию — не трогаем на всякий случай"
+                    reason = L("Finder не сообщил позицию — не трогаем на всякий случай")
                 }
             }
             out.append(DesktopFile(url: u, folder: target, keepReason: reason,
@@ -249,9 +250,9 @@ final class DesktopWiperModel: ObservableObject {
                 let moved = Set(moves.map(\.from))
                 self.files.removeAll { moved.contains($0.url.path) }
                 self.isBusy = false
-                var msg = "Разложено файлов: \(moves.count). Если что-то не так — «Вернуть как было»."
+                var msg = L("Разложено файлов: {0}. Если что-то не так — «Вернуть как было».", moves.count)
                 if !failed.isEmpty {
-                    msg += "\nНе удалось переместить (\(failed.count)): \(failed.prefix(5).joined(separator: ", "))"
+                    msg += L("\nНе удалось переместить ({0}): {1}", failed.count, failed.prefix(5).joined(separator: ", "))
                         + (failed.count > 5 ? "…" : "")
                 }
                 self.status = msg
@@ -284,8 +285,8 @@ final class DesktopWiperModel: ObservableObject {
             DispatchQueue.main.async {
                 self.undo = nil
                 self.isBusy = false
-                var msg = "Возвращено на рабочий стол: \(back)."
-                if !failed.isEmpty { msg += " Не нашлись или не переместились: \(failed.prefix(5).joined(separator: ", "))." }
+                var msg = L("Возвращено на рабочий стол: {0}.", back)
+                if !failed.isEmpty { msg += L(" Не нашлись или не переместились: {0}.", failed.prefix(5).joined(separator: ", ")) }
                 self.status = msg
                 self.scan(leftFraction: leftFraction)
             }
@@ -303,8 +304,8 @@ struct DesktopWiperView: View {
     var body: some View {
         VStack(spacing: 0) {
             ScreenHeader(title: "Desktop Wiper",
-                         subtitle: "Раскладывает файлы с рабочего стола по папкам Screenshots, Sheets, Documents и т.д. Не трогает всё в левой части стола, папки и приложения. Ничего не удаляется — только перемещается.") {
-                Button(model.hasScanned ? "Обновить" : "Посмотреть, что будет") { rescan() }
+                         subtitle: L("Раскладывает файлы с рабочего стола по папкам Screenshots, Sheets, Documents и т.д. Не трогает всё в левой части стола, папки и приложения. Ничего не удаляется — только перемещается.")) {
+                Button(model.hasScanned ? L("Обновить") : L("Посмотреть, что будет")) { rescan() }
                     .buttonStyle(InkButton(kind: model.hasScanned ? .outline : .primary))
                     .keyboardShortcut("r")
                     .disabled(model.isBusy)
@@ -312,7 +313,7 @@ struct DesktopWiperView: View {
 
             HStack(spacing: 28) {
                 HStack(spacing: 8) {
-                    Text("Левая зона стола").foregroundStyle(Theme.muted)
+                    Text(L("Левая зона стола")).foregroundStyle(Theme.muted)
                     Slider(value: $leftFraction, in: 0.15...0.6, step: 0.05).frame(width: 130)
                     Text("\(Int(leftFraction * 100))%").font(.system(size: 12, design: .monospaced))
                         .foregroundStyle(Theme.ink).frame(width: 36, alignment: .leading)
@@ -327,11 +328,11 @@ struct DesktopWiperView: View {
 
             if !model.positionsAvailable {
                 HStack(spacing: 14) {
-                    Text("Нет доступа к Finder, поэтому непонятно, что лежит слева — сортировка выключена. Разреши ScreenWiper управлять Finder: Настройки → Конфиденциальность → Автоматизация.")
+                    Text(L("Нет доступа к Finder, поэтому непонятно, что лежит слева — сортировка выключена. Разреши ScreenWiper управлять Finder: Настройки → Конфиденциальность → Автоматизация."))
                         .font(Theme.label(12)).foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
-                    Button("Открыть настройки") {
+                    Button(L("Открыть настройки")) {
                         if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
                             NSWorkspace.shared.open(u)
                         }
@@ -357,11 +358,11 @@ struct DesktopWiperView: View {
             }
 
             if model.isBusy {
-                BusyView(text: "Смотрю на рабочий стол…")
+                BusyView(text: L("Смотрю на рабочий стол…"))
             } else if !model.hasScanned {
-                EmptyState(text: "Нажми — сначала покажу план, ничего не двигая") { rescan() }
+                EmptyState(text: L("Нажми — сначала покажу план, ничего не двигая")) { rescan() }
             } else if model.files.isEmpty {
-                EmptyState(text: "На рабочем столе нечего раскладывать") { rescan() }
+                EmptyState(text: L("На рабочем столе нечего раскладывать")) { rescan() }
             } else {
                 List {
                     ForEach(model.folders, id: \.self) { folder in
@@ -378,8 +379,8 @@ struct DesktopWiperView: View {
                                 .listRowSeparatorTint(Theme.hair)
                                 .listRowBackground(Theme.paper)
                                 .contextMenu {
-                                    Button("Открыть") { NSWorkspace.shared.open(model.files[i].url) }
-                                    Button("Показать в Finder") { revealInFinder(model.files[i].url) }
+                                    Button(L("Открыть")) { NSWorkspace.shared.open(model.files[i].url) }
+                                    Button(L("Показать в Finder")) { revealInFinder(model.files[i].url) }
                                 }
                             }
                         } header: {
@@ -407,11 +408,11 @@ struct DesktopWiperView: View {
                                 .padding(.vertical, 3)
                                 .listRowSeparatorTint(Theme.hair)
                                 .listRowBackground(Theme.paper)
-                                .contextMenu { Button("Показать в Finder") { revealInFinder(f.url) } }
+                                .contextMenu { Button(L("Показать в Finder")) { revealInFinder(f.url) } }
                             }
                         } header: {
                             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                Text("Не трогаем")
+                                Text(L("Не трогаем"))
                                     .font(.system(size: 15, weight: .regular, design: .serif)).foregroundStyle(Theme.ink)
                                 Text("\(kept.count)").font(Theme.label(11)).foregroundStyle(Theme.muted)
                             }
@@ -429,18 +430,18 @@ struct DesktopWiperView: View {
             HStack(alignment: .center, spacing: 12) {
                 if model.hasScanned {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("ПЕРЕМЕСТИТСЯ · \(Set(moving.map(\.folder)).count) ПАПОК")
+                        Text(L("ПЕРЕМЕСТИТСЯ · {0} ПАПОК", Set(moving.map(\.folder)).count))
                             .font(.system(size: 10, weight: .medium)).tracking(1.2).foregroundStyle(Theme.muted)
-                        Text("\(moving.count) файлов").font(Theme.title(24)).foregroundStyle(Theme.ink)
+                        Text(L("{0} файлов", moving.count)).font(Theme.title(24)).foregroundStyle(Theme.ink)
                     }
                 }
                 Spacer()
                 if model.undo != nil {
-                    Button("Вернуть как было") { model.revert(leftFraction: leftFraction) }
+                    Button(L("Вернуть как было")) { model.revert(leftFraction: leftFraction) }
                         .buttonStyle(InkButton(kind: .outline))
                         .disabled(model.isBusy)
                 }
-                Button("Рассортировать рабочий стол") { confirm = true }
+                Button(L("Рассортировать рабочий стол")) { confirm = true }
                     .buttonStyle(InkButton(kind: .danger))
                     .disabled(model.isBusy || !model.hasScanned || moving.isEmpty || !model.positionsAvailable)
             }
@@ -448,12 +449,12 @@ struct DesktopWiperView: View {
             .padding(.vertical, 14)
             .overlay(alignment: .top) { Rectangle().fill(Theme.hair).frame(height: 0.5) }
         }
-        .confirmationDialog("Разложить \(model.toMove.count) файлов по папкам на рабочем столе?",
+        .confirmationDialog(L("Разложить {0} файлов по папкам на рабочем столе?", model.toMove.count),
                             isPresented: $confirm) {
-            Button("Рассортировать") { model.sort() }
-            Button("Отмена", role: .cancel) {}
+            Button(L("Рассортировать")) { model.sort() }
+            Button(L("Отмена"), role: .cancel) {}
         } message: {
-            Text("Файлы только перемещаются, ничего не удаляется. Отменить можно кнопкой «Вернуть как было».")
+            Text(L("Файлы только перемещаются, ничего не удаляется. Отменить можно кнопкой «Вернуть как было»."))
         }
     }
 

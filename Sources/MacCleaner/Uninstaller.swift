@@ -31,25 +31,25 @@ enum AppScanner {
         }
     }
 
-    static let locations: [(String, String, Risk)] = [
-        ("Application Support", "Данные приложения (аккаунты, проекты, базы). При переустановке начнёшь с нуля.", .caution),
-        ("Containers", "Песочница приложения со всеми его данными.", .caution),
-        ("Group Containers", "Общие данные приложения и его расширений.", .caution),
-        ("Caches", "Кэш — удаление безопасно.", .safe),
-        ("Preferences", "Файл настроек приложения.", .safe),
-        ("Logs", "Логи приложения.", .safe),
-        ("Saved Application State", "Сохранённое состояние окон.", .safe),
-        ("HTTPStorages", "Cookies и сетевое хранилище приложения.", .safe),
-        ("WebKit", "Веб-данные внутри приложения.", .safe),
-        ("LaunchAgents", "Фоновая служба / автозапуск приложения.", .safe),
-    ]
+    static var locations: [(String, String, Risk)] { [
+        ("Application Support", L("Данные приложения (аккаунты, проекты, базы). При переустановке начнёшь с нуля."), .caution),
+        ("Containers", L("Песочница приложения со всеми его данными."), .caution),
+        ("Group Containers", L("Общие данные приложения и его расширений."), .caution),
+        ("Caches", L("Кэш — удаление безопасно."), .safe),
+        ("Preferences", L("Файл настроек приложения."), .safe),
+        ("Logs", L("Логи приложения."), .safe),
+        ("Saved Application State", L("Сохранённое состояние окон."), .safe),
+        ("HTTPStorages", L("Cookies и сетевое хранилище приложения."), .safe),
+        ("WebKit", L("Веб-данные внутри приложения."), .safe),
+        ("LaunchAgents", L("Фоновая служба / автозапуск приложения."), .safe),
+    ] }
 
     static func leftovers(for app: AppInfo) -> [CleanItem] {
         let running = !NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID).isEmpty
         var out = [CleanItem(
-            url: app.url, title: app.name + ".app", size: FS.size(of: app.url), category: "Приложение",
-            effect: "Приложение будет удалено. Купленные приложения и приложения из App Store можно скачать снова."
-                + (running ? " Сейчас оно запущено — закрой его перед удалением." : ""),
+            url: app.url, title: app.name + ".app", size: FS.size(of: app.url), category: L("Приложение"),
+            effect: L("Приложение будет удалено. Купленные приложения и приложения из App Store можно скачать снова.")
+                + (running ? L(" Сейчас оно запущено — закрой его перед удалением.") : ""),
             risk: .safe, selected: true)]
 
         let id = app.bundleID.lowercased()
@@ -60,7 +60,7 @@ enum AppScanner {
                 let stem = (n as NSString).deletingPathExtension
                 guard n.contains(id) || stem == name else { continue }
                 out.append(CleanItem(url: u, title: u.lastPathComponent, size: FS.size(of: u),
-                                     category: "Хвосты: \(loc)", effect: effect, risk: risk, selected: true))
+                                     category: L("Хвосты: {0}", loc), effect: effect, risk: risk, selected: true))
             }
         }
         return out

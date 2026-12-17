@@ -4,7 +4,8 @@ import Foundation
 
 enum ClutterScanner {
     static let screenshotPrefixes = ["снимок экрана", "запись экрана", "знімок екрана", "запис екрана",
-                                     "скриншот", "screenshot", "screen shot", "screen recording", "cleanshot"]
+                                     "скриншот", "screenshot", "screen shot", "screen recording", "cleanshot",
+                                     "bildschirmfoto", "bildschirmaufnahme", "captura de pantalla", "grabación de pantalla"]
     static let installerExt: Set<String> = ["dmg", "pkg", "mpkg", "iso", "xip"]
     static let exportExt: Set<String> = ["csv", "tsv", "xlsx", "xls", "numbers", "json", "xml", "pdf",
                                          "docx", "doc", "zip", "rar", "7z", "tar", "gz", "tgz", "sql", "txt"]
@@ -21,8 +22,8 @@ enum ClutterScanner {
             let days = age(f)
             out.append(CleanItem(
                 url: f, title: f.lastPathComponent, size: FS.size(of: f),
-                category: "Скриншоты и записи экрана",
-                effect: "Снимок от \(dateString(f)) (\(days) дн. назад). Если нужен — сохрани отдельно, иначе можно удалять.",
+                category: L("Скриншоты и записи экрана"),
+                effect: L("Снимок от {0} ({1} дн. назад). Если нужен — сохрани отдельно, иначе можно удалять.", dateString(f), days),
                 risk: days > 14 ? .safe : .caution, selected: days > 14))
         }
 
@@ -38,14 +39,14 @@ enum ClutterScanner {
             let risk: Risk
             let selected: Bool
             if let match {
-                effect = "Похоже, приложение уже установлено (\(match)). Установщик больше не нужен, его всегда можно скачать заново."
+                effect = L("Похоже, приложение уже установлено ({0}). Установщик больше не нужен, его всегда можно скачать заново.", match)
                 risk = .safe; selected = true
             } else {
-                effect = "Установщик (\(days) дн.). Соответствующее приложение не найдено в /Applications — проверь, не нужен ли он."
+                effect = L("Установщик ({0} дн.). Соответствующее приложение не найдено в /Applications — проверь, не нужен ли он.", days)
                 risk = .caution; selected = days > 14
             }
             out.append(CleanItem(url: f, title: f.lastPathComponent, size: FS.size(of: f),
-                                 category: "Установщики (.dmg / .pkg / .iso)",
+                                 category: L("Установщики (.dmg / .pkg / .iso)"),
                                  effect: effect, risk: risk, selected: selected))
         }
 
@@ -59,8 +60,8 @@ enum ClutterScanner {
             seen.insert(f.path)
             out.append(CleanItem(
                 url: f, title: f.lastPathComponent, size: FS.size(of: f),
-                category: "Старые выгрузки и документы",
-                effect: "\(keyword ? "Выгрузка/отчёт" : "Файл") от \(dateString(f)) (\(days) дн.). Убедись, что нужная копия есть в облаке или в рабочей системе.",
+                category: L("Старые выгрузки и документы"),
+                effect: L("{0} от {1} ({2} дн.). Убедись, что нужная копия есть в облаке или в рабочей системе.", keyword ? L("Выгрузка/отчёт") : L("Файл"), dateString(f), days),
                 risk: .review, selected: days > 90))
         }
         return out

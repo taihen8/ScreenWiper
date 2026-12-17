@@ -63,11 +63,11 @@ final class ScanModel: ObservableObject {
             DispatchQueue.main.async {
                 self.items.removeAll { done.contains($0.id) }
                 self.isBusy = false
-                var msg = "В Корзину перемещено: \(done.count) шт., \(formatBytes(freed)). Очисти Корзину, чтобы освободить место."
+                var msg = L("В Корзину перемещено: {0} шт., {1}. Очисти Корзину, чтобы освободить место.", done.count, formatBytes(freed))
                 if !failed.isEmpty {
-                    msg += "\nНе удалось (\(failed.count)): \(failed.prefix(5).joined(separator: ", "))"
+                    msg += L("\nНе удалось ({0}): {1}", failed.count, failed.prefix(5).joined(separator: ", "))
                         + (failed.count > 5 ? "…" : "")
-                        + ". Обычно нужен «Полный доступ к диску» или файл занят/защищён системой."
+                        + L(". Обычно нужен «Полный доступ к диску» или файл занят/защищён системой.")
                 }
                 self.status = msg
             }

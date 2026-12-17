@@ -18,9 +18,9 @@ struct RareApp: Identifiable {
 
     var usedText: String {
         if let lastUsed {
-            return "открывалось \(RareApps.dateString(lastUsed)) · \(days) дн. назад"
+            return L("открывалось {0} · {1} дн. назад", RareApps.dateString(lastUsed), days)
         }
-        return "ни разу не открывалось · установлено \(days) дн. назад"
+        return L("ни разу не открывалось · установлено {0} дн. назад", days)
     }
 }
 
@@ -57,7 +57,7 @@ enum RareApps {
 
     static func dateString(_ d: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ru_RU")
+        f.locale = appLocale
         f.dateStyle = .medium
         return f.string(from: d)
     }
@@ -208,10 +208,10 @@ final class RareAppsModel: ObservableObject {
             DispatchQueue.main.async {
                 self.undo = RareApps.loadUndo()
                 self.isBusy = false
-                var msg = "Разложено приложений: \(res.done.count). Папки — в «Программах». Если что-то не так — «Вернуть как было»."
+                var msg = L("Разложено приложений: {0}. Папки — в «Программах». Если что-то не так — «Вернуть как было».", res.done.count)
                 if !res.failed.isEmpty {
-                    msg += "\nНе удалось (\(res.failed.count)): \(res.failed.prefix(5).joined(separator: ", "))"
-                        + (res.failed.count > 5 ? "…" : "") + ". Обычно это значит, что пароль администратора не был введён."
+                    msg += L("\nНе удалось ({0}): {1}", res.failed.count, res.failed.prefix(5).joined(separator: ", "))
+                        + (res.failed.count > 5 ? "…" : "") + L(". Обычно это значит, что пароль администратора не был введён.")
                 }
                 self.status = msg
                 self.scan()
@@ -236,8 +236,8 @@ final class RareAppsModel: ObservableObject {
             DispatchQueue.main.async {
                 self.undo = RareApps.loadUndo()
                 self.isBusy = false
-                var msg = "Возвращено на место: \(res.done.count)."
-                if !res.failed.isEmpty { msg += " Не получилось: \(res.failed.prefix(5).joined(separator: ", "))." }
+                var msg = L("Возвращено на место: {0}.", res.done.count)
+                if !res.failed.isEmpty { msg += L(" Не получилось: {0}.", res.failed.prefix(5).joined(separator: ", ")) }
                 self.status = msg
                 self.scan()
             }
@@ -248,7 +248,7 @@ final class RareAppsModel: ObservableObject {
         do {
             try FS.fm.trashItem(at: app.url, resultingItemURL: nil)
             apps.removeAll { $0.id == app.id }
-            status = "\(app.name) перемещено в Корзину. Хвосты в ~/Library можно убрать в «Деинсталляторе»."
+            status = L("{0} перемещено в Корзину. Хвосты в ~/Library можно убрать в «Деинсталляторе».", app.name)
         } catch {
             // Приложение принадлежит системе (часто из App Store) — пусть удалит Finder, он спросит пароль.
             let src = "tell application \"Finder\" to delete (POSIX file \(RareApps.appleScriptString(app.url.path)) as alias)"
@@ -256,9 +256,9 @@ final class RareAppsModel: ObservableObject {
             NSAppleScript(source: src)?.executeAndReturnError(&err)
             if !FS.exists(app.url) {
                 apps.removeAll { $0.id == app.id }
-                status = "\(app.name) перемещено в Корзину."
+                status = L("{0} перемещено в Корзину.", app.name)
             } else {
-                status = "Не удалось удалить \(app.name). Попробуй через «Деинсталлятор» или перетащи в Корзину вручную."
+                status = L("Не удалось удалить {0}. Попробуй через «Деинсталлятор» или перетащи в Корзину вручную.", app.name)
             }
         }
     }
@@ -273,9 +273,9 @@ struct RareAppsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ScreenHeader(title: "Редкие приложения",
-                         subtitle: "Приложения, которые не открывались больше месяца, раскладываются по папкам в «Программах» (Games, Productivity…) — только после твоего подтверждения, недостающие папки создаются. Те, что не открывались больше 6 месяцев, предлагаю удалить.") {
-                Button(model.hasScanned ? "Обновить" : "Найти") { model.scan() }
+            ScreenHeader(title: L("Редкие приложения"),
+                         subtitle: L("Приложения, которые не открывались больше месяца, раскладываются по папкам в «Программах» (Games, Productivity…) — только после твоего подтверждения, недостающие папки создаются. Те, что не открывались больше 6 месяцев, предлагаю удалить.")) {
+                Button(model.hasScanned ? L("Обновить") : L("Найти")) { model.scan() }
                     .buttonStyle(InkButton(kind: model.hasScanned ? .outline : .primary))
                     .keyboardShortcut("r")
                     .disabled(model.isBusy)
@@ -294,11 +294,11 @@ struct RareAppsView: View {
             }
 
             if model.isBusy {
-                BusyView(text: "Смотрю, что давно не открывалось…")
+                BusyView(text: L("Смотрю, что давно не открывалось…"))
             } else if !model.hasScanned {
-                EmptyState(text: "Нажми — покажу план, ничего не двигая") { model.scan() }
+                EmptyState(text: L("Нажми — покажу план, ничего не двигая")) { model.scan() }
             } else if model.apps.isEmpty {
-                EmptyState(text: "Все приложения открывались за последний месяц") { model.scan() }
+                EmptyState(text: L("Все приложения открывались за последний месяц")) { model.scan() }
             } else {
                 List {
                     let stale = model.stale
@@ -313,16 +313,16 @@ struct RareAppsView: View {
                                         Text(a.usedText).font(Theme.label(11)).foregroundStyle(Theme.muted)
                                     }
                                     Spacer()
-                                    Button("Удалить…") { toDelete = a }
+                                    Button(L("Удалить…")) { toDelete = a }
                                         .buttonStyle(InkButton(kind: .danger))
                                 }
                                 .padding(.vertical, 3)
                                 .listRowSeparatorTint(Theme.hair)
                                 .listRowBackground(Theme.paper)
-                                .contextMenu { Button("Показать в Finder") { revealInFinder(a.url) } }
+                                .contextMenu { Button(L("Показать в Finder")) { revealInFinder(a.url) } }
                             }
                         } header: {
-                            sectionHeader("Не открывались больше 6 месяцев — удалить?", stale.count)
+                            sectionHeader(L("Не открывались больше 6 месяцев — удалить?"), stale.count)
                         }
                     }
 
@@ -345,7 +345,7 @@ struct RareAppsView: View {
                                 .listRowBackground(Theme.paper)
                             }
                         } header: {
-                            sectionHeader("Программы / \(folder)", idx.count)
+                            sectionHeader(L("Программы / {0}", folder), idx.count)
                         }
                     }
                 }
@@ -358,18 +358,18 @@ struct RareAppsView: View {
             HStack(alignment: .center, spacing: 12) {
                 if model.hasScanned {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("ПЕРЕМЕСТИТСЯ · \(Set(moving.map(\.folder)).count) ПАПОК")
+                        Text(L("ПЕРЕМЕСТИТСЯ · {0} ПАПОК", Set(moving.map(\.folder)).count))
                             .font(.system(size: 10, weight: .medium)).tracking(1.2).foregroundStyle(Theme.muted)
-                        Text("\(moving.count) приложений").font(Theme.title(24)).foregroundStyle(Theme.ink)
+                        Text(L("{0} приложений", moving.count)).font(Theme.title(24)).foregroundStyle(Theme.ink)
                     }
                 }
                 Spacer()
                 if model.undo != nil {
-                    Button("Вернуть как было") { model.revert() }
+                    Button(L("Вернуть как было")) { model.revert() }
                         .buttonStyle(InkButton(kind: .outline))
                         .disabled(model.isBusy)
                 }
-                Button("Разложить по папкам…") { confirmSort = true }
+                Button(L("Разложить по папкам…")) { confirmSort = true }
                     .buttonStyle(InkButton(kind: .primary))
                     .disabled(model.isBusy || moving.isEmpty)
             }
@@ -377,22 +377,22 @@ struct RareAppsView: View {
             .padding(.vertical, 14)
             .overlay(alignment: .top) { Rectangle().fill(Theme.hair).frame(height: 0.5) }
         }
-        .confirmationDialog("Разложить \(model.toMove.count) приложений по папкам в «Программах»?",
+        .confirmationDialog(L("Разложить {0} приложений по папкам в «Программах»?", model.toMove.count),
                             isPresented: $confirmSort) {
-            Button("Разложить") { model.sort() }
-            Button("Отмена", role: .cancel) {}
+            Button(L("Разложить")) { model.sort() }
+            Button(L("Отмена"), role: .cancel) {}
         } message: {
-            Text("Недостающие папки будут созданы. Для приложений из App Store macOS может спросить пароль администратора. Ярлыки в Dock могут потребовать обновления. Отменить — «Вернуть как было».")
+            Text(L("Недостающие папки будут созданы. Для приложений из App Store macOS может спросить пароль администратора. Ярлыки в Dock могут потребовать обновления. Отменить — «Вернуть как было»."))
         }
-        .confirmationDialog("Удалить \(toDelete?.name ?? "")?",
+        .confirmationDialog(L("Удалить {0}?", toDelete?.name ?? ""),
                             isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } })) {
-            Button("Переместить в Корзину", role: .destructive) {
+            Button(L("Переместить в Корзину"), role: .destructive) {
                 if let a = toDelete { model.trash(a) }
                 toDelete = nil
             }
-            Button("Отмена", role: .cancel) { toDelete = nil }
+            Button(L("Отмена"), role: .cancel) { toDelete = nil }
         } message: {
-            Text("\(toDelete?.usedText ?? ""). Приложение уйдёт в Корзину, его можно будет вернуть. Данные и настройки в ~/Library останутся — их можно убрать в «Деинсталляторе».")
+            Text(L("{0}. Приложение уйдёт в Корзину, его можно будет вернуть. Данные и настройки в ~/Library останутся — их можно убрать в «Деинсталляторе».", toDelete?.usedText ?? ""))
         }
     }
 
