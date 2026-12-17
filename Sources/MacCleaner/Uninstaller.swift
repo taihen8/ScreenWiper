@@ -44,13 +44,28 @@ enum AppScanner {
         ("LaunchAgents", L("Фоновая служба / автозапуск приложения."), .safe),
     ] }
 
-    static func leftovers(for app: AppInfo) -> [CleanItem] {
+    /// Приложения, которые уже перетащили в Корзину, а их хвосты остались в ~/Library.
+    static func trashedApps() -> [AppInfo] {
+        let installed = Set(installedApps().map { $0.bundleID.lowercased() })
+        let trash = FS.home.appendingPathComponent(".Trash")
+        var out: [AppInfo] = []
+        for u in FS.children(trash) where u.pathExtension == "app" {
+            guard let id = Bundle(url: u)?.bundleIdentifier, !id.hasPrefix("com.apple."),
+                  !installed.contains(id.lowercased()) else { continue }
+            let app = AppInfo(url: u, name: u.deletingPathExtension().lastPathComponent, bundleID: id)
+            if !leftovers(for: app, includeApp: false).isEmpty { out.append(app) }
+        }
+        return out.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    static func leftovers(for app: AppInfo, includeApp: Bool = true) -> [CleanItem] {
         let running = !NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID).isEmpty
-        var out = [CleanItem(
+        var out: [CleanItem] = []
+        if includeApp { out.append(CleanItem(
             url: app.url, title: app.name + ".app", size: FS.size(of: app.url), category: L("Приложение"),
             effect: L("Приложение будет удалено. Купленные приложения и приложения из App Store можно скачать снова.")
                 + (running ? L(" Сейчас оно запущено — закрой его перед удалением.") : ""),
-            risk: .safe, selected: true)]
+            risk: .safe, selected: true)) }
 
         let id = app.bundleID.lowercased()
         let name = app.name.lowercased()

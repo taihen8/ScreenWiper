@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 enum Pane: String, CaseIterable, Identifiable {
-    case monitor, junk, clutter, dev, large, apps, uninstall, disk, startup, wiper
+    case monitor, junk, clutter, dev, large, duplicates, icloud, apps, uninstall, disk, startup, history, wiper
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -11,6 +11,9 @@ enum Pane: String, CaseIterable, Identifiable {
         case .clutter: return L("Скриншоты и загрузки")
         case .dev: return L("Dev-проекты")
         case .large: return L("Большие и старые")
+        case .duplicates: return L("Дубликаты")
+        case .icloud: return "iCloud Drive"
+        case .history: return L("История")
         case .apps: return L("Редкие приложения")
         case .uninstall: return L("Деинсталлятор")
         case .disk: return L("Анализ диска")
@@ -25,6 +28,9 @@ enum Pane: String, CaseIterable, Identifiable {
         case .clutter: return "camera.viewfinder"
         case .dev: return "hammer"
         case .large: return "doc.on.doc"
+        case .duplicates: return "square.on.square"
+        case .icloud: return "icloud.and.arrow.down"
+        case .history: return "clock.arrow.circlepath"
         case .apps: return "square.grid.2x2"
         case .uninstall: return "xmark.app"
         case .disk: return "chart.pie"
@@ -40,11 +46,13 @@ func revealInFinder(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting
 
 struct ContentView: View {
     @State private var pane: Pane = .monitor
-    @StateObject private var junk = ScanModel(scanner: JunkScanner.scan)
-    @StateObject private var clutter = ScanModel(scanner: ClutterScanner.scan)
-    @StateObject private var dev = ScanModel(scanner: DevScanner.scan)
-    @StateObject private var large = ScanModel(scanner: LargeFilesScanner.scan)
-    @StateObject private var startup = ScanModel(scanner: StartupScanner.scan)
+    @StateObject private var junk = ScanModel(source: L("Мусор"), scanner: JunkScanner.scan)
+    @StateObject private var clutter = ScanModel(source: L("Скриншоты и загрузки"), scanner: ClutterScanner.scan)
+    @StateObject private var dev = ScanModel(source: L("Dev-проекты"), scanner: DevScanner.scan)
+    @StateObject private var large = ScanModel(source: L("Большие и старые"), scanner: LargeFilesScanner.scan)
+    @StateObject private var duplicates = ScanModel(source: L("Дубликаты"), scanner: DuplicateScanner.scan)
+    @StateObject private var icloud = ScanModel(source: "iCloud Drive", action: .evict, scanner: ICloudScanner.scan)
+    @StateObject private var startup = ScanModel(source: L("Автозагрузка"), scanner: StartupScanner.scan)
     @StateObject private var wiper = DesktopWiperModel()
     @StateObject private var rareApps = RareAppsModel()
     @AppStorage("appLanguage") private var language = AppLanguage.system.rawValue
@@ -70,6 +78,13 @@ struct ContentView: View {
                 case .large:
                     CleanListView(model: large, title: L("Большие и старые"),
                                   subtitle: L("Файлы больше 1 ГБ и загрузки старше 90 дней. Ничего не отмечено — решай сам."))
+                case .duplicates:
+                    CleanListView(model: duplicates, title: L("Дубликаты"),
+                                  subtitle: L("Точные копии файлов (побайтно одинаковые) в Загрузках, Документах и на Рабочем столе. Один экземпляр всегда остаётся, отмечены только лишние копии."))
+                case .icloud:
+                    CleanListView(model: icloud, title: "iCloud Drive",
+                                  subtitle: L("Файлы из iCloud Drive, которые лежат на Mac, но не открывались 60+ дней. Можно оставить их только в облаке: ничего не удаляется, файл скачается снова, когда ты его откроешь."))
+                case .history: HistoryView()
                 case .apps: RareAppsView(model: rareApps)
                 case .uninstall: UninstallerView()
                 case .disk: DiskView()
@@ -102,7 +117,7 @@ struct Sidebar: View {
                 .padding(.leading, 22)
                 .padding(.top, 46)
                 .padding(.bottom, 30)
-            ForEach(Pane.allCases.filter { $0 != .wiper }) { p in
+            ForEach(Pane.allCases.filter { $0 != .wiper && $0 != .history }) { p in
                 let on = pane == p
                 Button { pane = p } label: {
                     HStack(spacing: 12) {
@@ -115,7 +130,7 @@ struct Sidebar: View {
                         Spacer()
                     }
                     .foregroundStyle(on ? Theme.ink : Theme.muted)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 7)
                     .padding(.leading, 20)
                     .contentShape(Rectangle())
                 }
@@ -143,6 +158,19 @@ struct Sidebar: View {
             }
             .buttonStyle(.plain)
             Spacer()
+            let hOn = pane == .history
+            Button { pane = .history } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: Pane.history.icon).font(.system(size: 12, weight: .light)).frame(width: 16)
+                    Text(Pane.history.title).font(.system(size: 13, weight: hOn ? .medium : .regular))
+                    Spacer()
+                }
+                .foregroundStyle(hOn ? Theme.ink : Theme.muted)
+                .padding(.vertical, 7)
+                .padding(.leading, 22)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
             Button { showSettings.toggle() } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "gearshape").font(.system(size: 12, weight: .light)).frame(width: 16)
@@ -157,7 +185,7 @@ struct Sidebar: View {
             .buttonStyle(.plain)
             .popover(isPresented: $showSettings, arrowEdge: .trailing) { SettingsView() }
             WaveLines(count: 6, amplitude: 9, opacity: 0.7, rise: 0.3)
-                .frame(height: 110)
+                .frame(height: 80)
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Theme.paper)
@@ -231,7 +259,8 @@ struct CleanListView: View {
                         let idx = model.indices(in: cat)
                         Section {
                             ForEach(idx, id: \.self) { i in
-                                ItemRow(item: $model.items[i])
+                                let it = model.items[i]
+                                ItemRow(item: $model.items[i]) { model.exclude(it) }
                                     .listRowSeparatorTint(Theme.hair)
                                     .listRowBackground(Theme.paper)
                             }
@@ -260,7 +289,7 @@ struct CleanListView: View {
                         Text(formatBytes(sel.totalSize)).font(Theme.title(24)).foregroundStyle(Theme.ink)
                     }
                     Spacer()
-                    Button(L("Что произойдёт и удалить…")) { showSummary = true }
+                    Button(model.action == .evict ? L("Что произойдёт и оставить в iCloud…") : L("Что произойдёт и удалить…")) { showSummary = true }
                         .buttonStyle(InkButton(kind: .danger))
                         .disabled(sel.isEmpty)
                 }
@@ -275,6 +304,7 @@ struct CleanListView: View {
 
 struct ItemRow: View {
     @Binding var item: CleanItem
+    var onExclude: (() -> Void)? = nil
 
     var body: some View {
         Toggle(isOn: $item.selected) {
@@ -296,6 +326,10 @@ struct ItemRow: View {
         .contextMenu {
             Button(L("Открыть")) { NSWorkspace.shared.open(item.url) }
             Button(L("Показать в Finder")) { revealInFinder(item.url) }
+            if let onExclude {
+                Divider()
+                Button(L("Никогда не трогать")) { onExclude() }
+            }
         }
     }
 }
@@ -333,7 +367,9 @@ struct SummarySheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L("Что произойдёт")).font(Theme.title(28)).foregroundStyle(Theme.ink)
                     Rectangle().fill(Theme.red).frame(width: 28, height: 1)
-                    Text(L("В Корзину: {0} объектов · {1}", sel.count, formatBytes(sel.totalSize)))
+                    Text(model.action == .evict
+                         ? L("Оставить только в iCloud: {0} объектов · {1}", sel.count, formatBytes(sel.totalSize))
+                         : L("В Корзину: {0} объектов · {1}", sel.count, formatBytes(sel.totalSize)))
                         .font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.ink)
                 }
                 .padding(28)
@@ -373,15 +409,17 @@ struct SummarySheet: View {
                     Text(L("Среди выбранного {0} пунктов с пометкой «Осторожно» или «Проверь вручную».", risky.count))
                         .font(Theme.label(12)).foregroundStyle(Theme.red)
                 }
-                Text(L("Место освободится после очистки Корзины. До этого всё можно вернуть."))
+                Text(model.action == .evict
+                     ? L("Файлы останутся в iCloud Drive и в Finder, но перестанут занимать место на Mac. Открыл — скачались заново.")
+                     : L("Место освободится после очистки Корзины. До этого всё можно вернуть в разделе «История»."))
                     .font(Theme.label(12)).foregroundStyle(Theme.muted)
                 HStack {
                     Spacer()
                     Button(L("Отмена")) { dismiss() }
                         .buttonStyle(InkButton(kind: .outline))
                         .keyboardShortcut(.cancelAction)
-                    Button(L("Переместить в Корзину")) {
-                        model.trashSelected()
+                    Button(model.action == .evict ? L("Оставить только в iCloud") : L("Переместить в Корзину")) {
+                        model.performSelected()
                         dismiss()
                     }
                     .buttonStyle(InkButton(kind: .danger))
@@ -401,9 +439,10 @@ struct SummarySheet: View {
 
 struct UninstallerView: View {
     @State private var apps: [AppInfo] = []
+    @State private var trashed: [AppInfo] = []
     @State private var query = ""
     @State private var selection: AppInfo?
-    @StateObject private var leftovers = ScanModel(scanner: { [] })
+    @StateObject private var leftovers = ScanModel(source: L("Деинсталлятор"), scanner: { [] })
 
     var filtered: [AppInfo] {
         query.isEmpty ? apps : apps.filter { $0.name.localizedCaseInsensitiveContains(query) }
@@ -428,24 +467,16 @@ struct UninstallerView: View {
 
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(filtered) { app in
-                            let on = selection == app
-                            Button { selection = app } label: {
-                                HStack(spacing: 10) {
-                                    Rectangle().fill(on ? Theme.red : Color.clear).frame(width: 2, height: 20)
-                                    Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path))
-                                        .resizable().frame(width: 20, height: 20)
-                                    Text(app.name).font(.system(size: 12.5, weight: on ? .medium : .regular))
-                                        .foregroundStyle(on ? Theme.ink : Theme.ink.opacity(0.75))
-                                        .lineLimit(1)
-                                    Spacer()
-                                }
-                                .padding(.vertical, 5)
-                                .padding(.leading, 12)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
+                        if !trashed.isEmpty && query.isEmpty {
+                            Text(L("УЖЕ В КОРЗИНЕ, ОСТАЛИСЬ ХВОСТЫ"))
+                                .font(.system(size: 9.5, weight: .medium)).tracking(1)
+                                .foregroundStyle(Theme.red)
+                                .padding(.leading, 14).padding(.top, 6).padding(.bottom, 4)
+                            ForEach(trashed) { app in appRow(app) }
+                            Rectangle().fill(Theme.hair).frame(height: 0.5)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
                         }
+                        ForEach(filtered) { app in appRow(app) }
                     }
                 }
             }
@@ -457,7 +488,9 @@ struct UninstallerView: View {
             Group {
                 if let app = selection {
                     CleanListView(model: leftovers, title: app.name,
-                                  subtitle: L("{0} — приложение и все найденные хвосты в ~/Library.", app.bundleID))
+                                  subtitle: isTrashed(app)
+                                    ? L("{0} — приложение уже в Корзине. Здесь только его хвосты в ~/Library.", app.bundleID)
+                                    : L("{0} — приложение и все найденные хвосты в ~/Library.", app.bundleID))
                 } else {
                     EmptyState(text: L("Выбери приложение"))
                 }
@@ -469,18 +502,42 @@ struct UninstallerView: View {
             guard let app else { return }
             leftovers.items = []
             leftovers.status = nil
-            leftovers.scanner = { AppScanner.leftovers(for: app) }
+            let inTrash = isTrashed(app)
+            leftovers.scanner = { AppScanner.leftovers(for: app, includeApp: !inTrash) }
             leftovers.scan()
         }
         .onChange(of: leftovers.isBusy) { busy in
-            if !busy, let app = selection, !FS.exists(app.url) { selection = nil; reloadApps() }
+            guard !busy, let app = selection, leftovers.hasScanned else { return }
+            if !FS.exists(app.url) || (isTrashed(app) && leftovers.items.isEmpty) { selection = nil; reloadApps() }
         }
     }
+
+    @ViewBuilder private func appRow(_ app: AppInfo) -> some View {
+        let on = selection == app
+        Button { selection = app } label: {
+            HStack(spacing: 10) {
+                Rectangle().fill(on ? Theme.red : Color.clear).frame(width: 2, height: 20)
+                Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path))
+                    .resizable().frame(width: 20, height: 20)
+                Text(app.name).font(.system(size: 12.5, weight: on ? .medium : .regular))
+                    .foregroundStyle(on ? Theme.ink : Theme.ink.opacity(0.75))
+                    .lineLimit(1)
+                Spacer()
+            }
+            .padding(.vertical, 5)
+            .padding(.leading, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func isTrashed(_ app: AppInfo) -> Bool { app.url.path.contains("/.Trash/") }
 
     private func reloadApps() {
         DispatchQueue.global(qos: .userInitiated).async {
             let list = AppScanner.installedApps()
-            DispatchQueue.main.async { apps = list }
+            let inTrash = AppScanner.trashedApps()
+            DispatchQueue.main.async { apps = list; trashed = inTrash }
         }
     }
 }
