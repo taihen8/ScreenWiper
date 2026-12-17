@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Версия приложения: VERSION=1.1.0 ./build_app.sh
+VERSION="${VERSION:-1.0.0}"
+
 swift build -c release
 
 APP="build/ScreenWiper.app"
@@ -33,6 +36,8 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 </dict>
 </plist>
 EOF
+
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
 
 codesign --force --deep -s - "$APP"
 echo "Готово: $(pwd)/$APP"
