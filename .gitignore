@@ -1,0 +1,20 @@
+# SwiftPM / Xcode
+.build/
+build/
+.swiftpm/
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+Package.resolved
+
+# Logs
+build.log
+*.log
+
+# macOS
+.DS_Store
+._*
+
+# Release artifacts
+*.zip
+*.dmg
