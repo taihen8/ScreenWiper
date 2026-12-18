@@ -1,18 +1,48 @@
 import SwiftUI
 import AppKit
 
-// MARK: - Палитра: бумага, тушь, киноварь
+// MARK: - Палитра «Warm Mint»: тёплая бумага, мята, коралл только для удаления
 
 enum Theme {
-    // Светлая тема — бумага и тушь; тёмная — тушь и бумага, киноварь чуть ярче.
-    static let red = dynamic(light: NSColor(red: 0.80, green: 0.10, blue: 0.13, alpha: 1),
-                             dark: NSColor(red: 0.95, green: 0.27, blue: 0.27, alpha: 1))
-    static let ink = dynamic(light: NSColor(red: 0.08, green: 0.08, blue: 0.08, alpha: 1),
-                             dark: NSColor(white: 0.93, alpha: 1))
-    static let paper = dynamic(light: .white, dark: NSColor(white: 0.11, alpha: 1))
-    static let mist = dynamic(light: NSColor(white: 0.965, alpha: 1), dark: NSColor(white: 0.16, alpha: 1))
-    static let hair = dynamic(light: NSColor(white: 0.87, alpha: 1), dark: NSColor(white: 0.26, alpha: 1))
-    static let muted = dynamic(light: NSColor(white: 0.46, alpha: 1), dark: NSColor(white: 0.62, alpha: 1))
+    /// Главный акцент: мята → бирюза.
+    static let mint = dynamic(light: NSColor(red: 0.24, green: 0.84, blue: 0.69, alpha: 1),
+                              dark: NSColor(red: 0.30, green: 0.86, blue: 0.72, alpha: 1))
+    static let accent = dynamic(light: NSColor(red: 0.11, green: 0.64, blue: 0.61, alpha: 1),
+                                dark: NSColor(red: 0.27, green: 0.80, blue: 0.74, alpha: 1))
+    /// Мягкая мятная подложка (выбранный пункт, метка «Безопасно»).
+    static let mintSoft = dynamic(light: NSColor(red: 0.89, green: 0.96, blue: 0.93, alpha: 1),
+                                  dark: NSColor(red: 0.13, green: 0.25, blue: 0.23, alpha: 1))
+    /// Коралл — только удаление и предупреждения.
+    static let danger = dynamic(light: NSColor(red: 0.95, green: 0.42, blue: 0.36, alpha: 1),
+                                dark: NSColor(red: 1.00, green: 0.50, blue: 0.44, alpha: 1))
+    static let dangerSoft = dynamic(light: NSColor(red: 0.99, green: 0.93, blue: 0.89, alpha: 1),
+                                    dark: NSColor(red: 0.30, green: 0.17, blue: 0.15, alpha: 1))
+    /// Янтарь — «проверь вручную».
+    static let amber = dynamic(light: NSColor(red: 0.80, green: 0.45, blue: 0.13, alpha: 1),
+                               dark: NSColor(red: 0.96, green: 0.66, blue: 0.33, alpha: 1))
+    static let amberSoft = dynamic(light: NSColor(red: 0.99, green: 0.93, blue: 0.86, alpha: 1),
+                                   dark: NSColor(red: 0.30, green: 0.22, blue: 0.12, alpha: 1))
+
+    /// Текст — глубокий тёмно-синий.
+    static let ink = dynamic(light: NSColor(red: 0.12, green: 0.14, blue: 0.20, alpha: 1),
+                             dark: NSColor(red: 0.93, green: 0.94, blue: 0.95, alpha: 1))
+    /// Фон окна — тёплый молочный.
+    static let paper = dynamic(light: NSColor(red: 0.98, green: 0.973, blue: 0.96, alpha: 1),
+                               dark: NSColor(red: 0.11, green: 0.12, blue: 0.15, alpha: 1))
+    /// Карточки.
+    static let card = dynamic(light: .white, dark: NSColor(red: 0.15, green: 0.16, blue: 0.20, alpha: 1))
+    /// Боковая панель и вторичные кнопки — тёплый беж.
+    static let mist = dynamic(light: NSColor(red: 0.945, green: 0.93, blue: 0.91, alpha: 1),
+                              dark: NSColor(red: 0.13, green: 0.14, blue: 0.18, alpha: 1))
+    static let hair = dynamic(light: NSColor(red: 0.91, green: 0.90, blue: 0.88, alpha: 1),
+                              dark: NSColor(white: 1, alpha: 0.08))
+    static let muted = dynamic(light: NSColor(red: 0.42, green: 0.44, blue: 0.49, alpha: 1),
+                               dark: NSColor(red: 0.62, green: 0.64, blue: 0.69, alpha: 1))
+
+    /// Старое имя: всё, что было «красным», теперь коралловое (удаление и предупреждения).
+    static var red: Color { danger }
+
+    static let gradient = LinearGradient(colors: [mint, accent], startPoint: .topLeading, endPoint: .bottomTrailing)
 
     static func dynamic(light: NSColor, dark: NSColor) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
@@ -20,114 +50,175 @@ enum Theme {
         })
     }
 
-    static func title(_ size: CGFloat = 28) -> Font { .system(size: size, weight: .light, design: .serif) }
-    static func label(_ size: CGFloat = 12) -> Font { .system(size: size, weight: .regular) }
+    static func title(_ size: CGFloat = 26) -> Font { .system(size: size, weight: .bold, design: .rounded) }
+    static func label(_ size: CGFloat = 12.5) -> Font { .system(size: size, weight: .regular, design: .rounded) }
+    static func strong(_ size: CGFloat = 13) -> Font { .system(size: size, weight: .semibold, design: .rounded) }
 }
 
-// MARK: - Тонкие плавные красные линии
+// MARK: - Карточка
 
+struct CardModifier: ViewModifier {
+    var padding: CGFloat = 18
+    var radius: CGFloat = 20
+
+    func body(content: Content) -> some View {
+        content
+            .padding(padding)
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.card))
+            .shadow(color: Color.black.opacity(0.05), radius: 14, x: 0, y: 4)
+    }
+}
+
+extension View {
+    func card(padding: CGFloat = 18, radius: CGFloat = 20) -> some View {
+        modifier(CardModifier(padding: padding, radius: radius))
+    }
+}
+
+/// Иконка в мягком цветном кружке.
+struct IconBubble: View {
+    let systemName: String
+    var tint: Color = Theme.accent
+    var size: CGFloat = 30
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: size * 0.45, weight: .medium))
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+            .background(Circle().fill(tint.opacity(0.14)))
+    }
+}
+
+/// Мягкая метка-«таблетка».
+struct Pill: View {
+    let text: String
+    var fg: Color = Theme.accent
+    var bg: Color = Theme.mintSoft
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+            .padding(.horizontal, 9)
+            .padding(.vertical, 3)
+            .foregroundStyle(fg)
+            .background(Capsule().fill(bg))
+    }
+}
+
+/// Тонкая «декоративная» линия из прошлого стиля. Оставлена пустой, чтобы старые экраны собирались.
 struct WaveLines: View {
     var count = 7
     var amplitude: CGFloat = 16
     var opacity: Double = 0.6
     var lineWidth: CGFloat = 0.8
     var rise: CGFloat = 0.25
-
-    var body: some View {
-        Canvas { ctx, size in
-            let n = max(count, 1)
-            for i in 0..<n {
-                let t = CGFloat(i) / CGFloat(max(n - 1, 1))
-                let y0 = size.height * (0.30 + 0.62 * t)
-                let phase = t * .pi * 0.85
-                var p = Path()
-                let steps = 90
-                for s in 0...steps {
-                    let k = CGFloat(s) / CGFloat(steps)
-                    let x = -10 + (size.width + 20) * k
-                    let y = y0 + sin(k * .pi * 2.1 + phase) * amplitude * (1 - 0.35 * t) - k * size.height * rise
-                    if s == 0 { p.move(to: CGPoint(x: x, y: y)) } else { p.addLine(to: CGPoint(x: x, y: y)) }
-                }
-                let a = opacity * Double(0.35 + 0.65 * (1 - t))
-                ctx.stroke(p, with: .color(Theme.red.opacity(a)), lineWidth: lineWidth)
-            }
-        }
-        .allowsHitTesting(false)
-    }
+    var body: some View { Color.clear.allowsHitTesting(false) }
 }
 
-// MARK: - Кнопки
+// MARK: - Кнопки-таблетки
 
 struct InkButton: ButtonStyle {
     enum Kind { case primary, outline, danger }
     var kind: Kind = .outline
+    var large = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let fg: Color = kind == .outline ? Theme.ink : (kind == .primary ? Theme.paper : .white)
-        let bg: Color = kind == .primary ? Theme.ink : (kind == .danger ? Theme.red : Color.clear)
-        let border: Color = kind == .danger ? Theme.red : Theme.ink
+        let fg: Color = kind == .outline ? Theme.ink : .white
         return configuration.label
-            .font(.system(size: 12, weight: .medium))
-            .tracking(0.4)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 7)
+            .font(.system(size: large ? 14 : 12.5, weight: .semibold, design: .rounded))
+            .padding(.horizontal, large ? 26 : 16)
+            .padding(.vertical, large ? 11 : 7)
             .foregroundStyle(fg)
-            .background(bg)
-            .overlay(Rectangle().stroke(border, lineWidth: 1))
-            .contentShape(Rectangle())
-            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.3)
+            .background(
+                Group {
+                    switch kind {
+                    case .primary: Capsule().fill(Theme.gradient)
+                    case .danger: Capsule().fill(Theme.danger)
+                    case .outline: Capsule().fill(Theme.mist)
+                    }
+                }
+            )
+            .shadow(color: kind == .primary ? Theme.accent.opacity(0.30)
+                    : (kind == .danger ? Theme.danger.opacity(0.25) : .clear),
+                    radius: 8, x: 0, y: 3)
+            .contentShape(Capsule())
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.4)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
 struct LinkText: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 11))
-            .foregroundStyle(Theme.red)
+            .font(.system(size: 11.5, weight: .medium, design: .rounded))
+            .foregroundStyle(Theme.accent)
             .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(Rectangle())
     }
 }
 
-// MARK: - Чекбокс
+// MARK: - Чекбокс: круглый, мятный
 
 struct InkCheckbox: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
             ZStack {
-                Rectangle().fill(configuration.isOn ? Theme.red : Theme.paper)
-                Rectangle().stroke(configuration.isOn ? Theme.red : Theme.ink.opacity(0.45), lineWidth: 1)
+                Circle().fill(configuration.isOn ? Theme.accent : Color.clear)
+                Circle().stroke(configuration.isOn ? Theme.accent : Theme.muted.opacity(0.5), lineWidth: 1.2)
                 if configuration.isOn {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.system(size: 8.5, weight: .bold))
                         .foregroundStyle(.white)
                 }
             }
-            .frame(width: 13, height: 13)
-            .padding(.top, 2)
+            .frame(width: 17, height: 17)
             configuration.label
         }
         .contentShape(Rectangle())
         .onTapGesture { configuration.isOn.toggle() }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityValue(configuration.isOn ? Text("✓") : Text(""))
+        .accessibilityAction { configuration.isOn.toggle() }
     }
 }
 
-// MARK: - Тонкая полоса прогресса
+// MARK: - Полоса прогресса
 
 struct ThinBar: View {
     var value: Double
-    var color: Color = Theme.ink
-    var height: CGFloat = 2
+    var color: Color = Theme.accent
+    var height: CGFloat = 6
 
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
-                Rectangle().fill(Theme.hair)
-                Rectangle().fill(color).frame(width: g.size.width * CGFloat(min(max(value, 0), 1)))
+                Capsule().fill(Theme.hair)
+                Capsule().fill(color).frame(width: g.size.width * CGFloat(min(max(value, 0), 1)))
             }
         }
         .frame(height: height)
+    }
+}
+
+/// Кольцевой индикатор (диск на Главной).
+struct RingGauge: View {
+    var value: Double
+    var lineWidth: CGFloat = 16
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Theme.hair, lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: CGFloat(min(max(value, 0), 1)))
+                .stroke(AngularGradient(colors: [Theme.mint, Theme.accent, Theme.mint], center: .center),
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.easeOut(duration: 0.8), value: value)
+        }
     }
 }
 
@@ -140,26 +231,20 @@ struct ScreenHeader<Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(title).font(Theme.title(30)).foregroundStyle(Theme.ink)
-                Rectangle().fill(Theme.red).frame(width: 28, height: 1)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(Theme.title(26)).foregroundStyle(Theme.ink)
                 Text(subtitle)
-                    .font(Theme.label(12))
+                    .font(Theme.label(12.5))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 520, alignment: .leading)
+                    .frame(maxWidth: 560, alignment: .leading)
             }
             Spacer(minLength: 24)
             trailing()
         }
-        .padding(.horizontal, 32)
-        .padding(.top, 40)
-        .padding(.bottom, 20)
-        .background(
-            WaveLines(count: 6, amplitude: 10, opacity: 0.55, rise: 0.35)
-                .mask(LinearGradient(colors: [.clear, .clear, .black], startPoint: .leading, endPoint: .trailing))
-        )
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.hair).frame(height: 0.5) }
+        .padding(.horizontal, 28)
+        .padding(.top, 34)
+        .padding(.bottom, 16)
     }
 }
 
@@ -170,22 +255,18 @@ struct Logo: View {
         HStack(spacing: 10) {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
-                .frame(width: 30, height: 30)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("ScreenWiper").font(.system(size: 18, weight: .light, design: .serif)).foregroundStyle(Theme.ink)
-                Rectangle().fill(Theme.red).frame(width: 34, height: 1)
-            }
+                .frame(width: 34, height: 34)
+            Text("ScreenWiper").font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
         }
     }
 }
 
-// MARK: - Круги на воде
+// MARK: - Индикатор работы: мягко расходящиеся мятные круги
 
-/// Непрерывно расходящиеся тонкие круги — во время работы.
 struct RippleField: View {
-    var core: CGFloat = 17
-    var reach: CGFloat = 58
-    var period: Double = 2.2
+    var core: CGFloat = 20
+    var reach: CGFloat = 56
+    var period: Double = 2.0
     var rings = 3
 
     var body: some View {
@@ -197,91 +278,47 @@ struct RippleField: View {
                     let ph = (t + Double(k) / Double(rings)).truncatingRemainder(dividingBy: 1)
                     let r = core + CGFloat(ph) * reach
                     let rect = CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)
-                    ctx.stroke(Path(ellipseIn: rect),
-                               with: .color(Theme.red.opacity((1 - ph) * 0.75)),
-                               lineWidth: 1.1 - 0.6 * CGFloat(ph))
+                    ctx.fill(Path(ellipseIn: rect), with: .color(Theme.mint.opacity((1 - ph) * 0.18)))
                 }
                 let coreRect = CGRect(x: c.x - core, y: c.y - core, width: core * 2, height: core * 2)
-                ctx.stroke(Path(ellipseIn: coreRect), with: .color(Theme.red), lineWidth: 1)
+                ctx.fill(Path(ellipseIn: coreRect), with: .color(Theme.accent))
             }
         }
         .allowsHitTesting(false)
     }
 }
 
-/// Один расходящийся круг — для всплеска при нажатии.
-struct RippleRing: View {
-    var delay: Double
-    @State private var go = false
-
-    var body: some View {
-        Circle()
-            .stroke(Theme.red, lineWidth: go ? 0.4 : 1.2)
-            .frame(width: 34, height: 34)
-            .scaleEffect(go ? 4.2 : 1)
-            .opacity(go ? 0 : 0.9)
-            .onAppear {
-                withAnimation(.easeOut(duration: 1.2).delay(delay)) { go = true }
-            }
-    }
-}
-
 struct BusyView: View {
     var text: String
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 10) {
             RippleField().frame(width: 160, height: 160)
-            Text(text).font(Theme.title(16)).foregroundStyle(Theme.muted)
+            Text(text).font(Theme.strong(15)).foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
-/// Пустое состояние. Если передан action — круг можно нажать: расходятся круги и запускается действие.
+/// Пустое состояние: понятная иконка, текст и кнопка.
 struct EmptyState: View {
     var text: String
+    var icon: String = "sparkles"
+    var button: String? = nil
     var action: (() -> Void)? = nil
-    @State private var burst = 0
-    @State private var hover = false
 
     var body: some View {
-        VStack(spacing: 6) {
-            ZStack {
-                if burst > 0 {
-                    ForEach(0..<3, id: \.self) { i in
-                        RippleRing(delay: Double(i) * 0.16)
-                    }
-                    .id(burst)
-                }
-                Circle()
-                    .stroke(Theme.red, lineWidth: hover ? 1.4 : 1)
-                    .frame(width: 34, height: 34)
-                if action != nil {
-                    Circle().fill(Theme.red).frame(width: hover ? 9 : 6, height: hover ? 9 : 6)
-                }
-            }
-            .frame(width: 160, height: 160)
-            .contentShape(Circle().inset(by: 40))
-            .onTapGesture { fire() }
-            .onHover { h in
-                guard action != nil else { return }
-                if h && !hover { NSCursor.pointingHand.push() } else if !h && hover { NSCursor.pop() }
-                withAnimation(.easeOut(duration: 0.2)) { hover = h }
-            }
-
+        VStack(spacing: 14) {
+            IconBubble(systemName: icon, size: 64)
             Text(text)
-                .font(Theme.title(16))
-                .foregroundStyle(hover ? Theme.ink : Theme.muted)
-                .onTapGesture { fire() }
+                .font(Theme.strong(15))
+                .foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 360)
+            if let action {
+                Button(button ?? L("Сканировать"), action: action)
+                    .buttonStyle(InkButton(kind: .primary, large: true))
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onDisappear { if hover { NSCursor.pop(); hover = false } }
-    }
-
-    private func fire() {
-        guard let action else { return }
-        burst += 1
-        if hover { NSCursor.pop(); hover = false }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { action() }
     }
 }

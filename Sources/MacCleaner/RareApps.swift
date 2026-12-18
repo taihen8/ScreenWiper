@@ -287,7 +287,7 @@ struct RareAppsView: View {
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 12)
-                    .overlay(alignment: .leading) { Rectangle().fill(Theme.red).frame(width: 2) }
+                    .overlay(alignment: .leading) { Capsule().fill(Theme.accent).frame(width: 3) }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 32)
                     .padding(.vertical, 12)
@@ -296,9 +296,9 @@ struct RareAppsView: View {
             if model.isBusy {
                 BusyView(text: L("Смотрю, что давно не открывалось…"))
             } else if !model.hasScanned {
-                EmptyState(text: L("Нажми — покажу план, ничего не двигая")) { model.scan() }
+                EmptyState(text: L("Нажми — покажу план, ничего не двигая"), icon: "square.grid.2x2", button: L("Найти")) { model.scan() }
             } else if model.apps.isEmpty {
-                EmptyState(text: L("Все приложения открывались за последний месяц")) { model.scan() }
+                EmptyState(text: L("Все приложения открывались за последний месяц"), icon: "checkmark.seal", button: L("Обновить")) { model.scan() }
             } else {
                 List {
                     let stale = model.stale

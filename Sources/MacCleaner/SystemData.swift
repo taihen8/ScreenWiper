@@ -226,7 +226,7 @@ struct SystemDataHeader: View {
             if let m = model.message {
                 Text(m).font(Theme.label(12)).foregroundStyle(Theme.ink)
                     .padding(.leading, 12)
-                    .overlay(alignment: .leading) { Rectangle().fill(Theme.red).frame(width: 2) }
+                    .overlay(alignment: .leading) { Capsule().fill(Theme.accent).frame(width: 3) }
             }
         }
         .padding(.horizontal, 32)

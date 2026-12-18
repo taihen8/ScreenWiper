@@ -6,7 +6,7 @@ enum Pane: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .monitor: return L("Мониторинг")
+        case .monitor: return L("Главная")
         case .junk: return L("Мусор")
         case .systemData: return L("Системные данные")
         case .messengers: return L("Мессенджеры")
@@ -25,21 +25,63 @@ enum Pane: String, CaseIterable, Identifiable {
     }
     var icon: String {
         switch self {
-        case .monitor: return "gauge.with.dots.needle.33percent"
+        case .monitor: return "house"
         case .junk: return "trash"
         case .systemData: return "internaldrive"
         case .messengers: return "bubble.left.and.bubble.right"
         case .clutter: return "camera.viewfinder"
         case .dev: return "hammer"
-        case .large: return "doc.on.doc"
+        case .large: return "archivebox"
         case .duplicates: return "square.on.square"
-        case .icloud: return "icloud.and.arrow.down"
+        case .icloud: return "icloud"
         case .history: return "clock.arrow.circlepath"
         case .apps: return "square.grid.2x2"
         case .uninstall: return "xmark.app"
         case .disk: return "chart.pie"
         case .startup: return "power"
-        case .wiper: return "wand.and.rays"
+        case .wiper: return "menubar.dock.rectangle"
+        }
+    }
+    /// Цвет иконки в карточках и кружках.
+    var tint: Color {
+        switch self {
+        case .junk, .dev: return Theme.accent
+        case .systemData, .large: return Theme.amber
+        case .messengers, .icloud: return Color(red: 0.36, green: 0.52, blue: 0.95)
+        case .clutter, .duplicates: return Color(red: 0.55, green: 0.42, blue: 0.92)
+        default: return Theme.accent
+        }
+    }
+    /// Короткое объяснение для карточки на Главной.
+    var blurb: String {
+        switch self {
+        case .junk: return L("Кэши программ, старые логи и хвосты удалённых приложений.")
+        case .systemData: return L("Бэкапы iPhone, снимки Time Machine и системные кэши.")
+        case .messengers: return L("Кэш и медиа из Telegram, WhatsApp, Slack и других.")
+        case .clutter: return L("Скриншоты, установщики и старые выгрузки.")
+        case .dev: return L("node_modules, сборки и окружения старых проектов.")
+        case .duplicates: return L("Одинаковые копии файлов: одна всегда остаётся.")
+        case .icloud: return L("Файлы, которые можно оставить только в облаке.")
+        default: return ""
+        }
+    }
+}
+
+/// Группы боковой панели.
+enum NavGroup: CaseIterable {
+    case cleanup, apps, tidy
+    var title: String {
+        switch self {
+        case .cleanup: return L("Очистка")
+        case .apps: return L("Приложения")
+        case .tidy: return L("Порядок")
+        }
+    }
+    var panes: [Pane] {
+        switch self {
+        case .cleanup: return [.junk, .systemData, .messengers, .clutter, .large, .duplicates, .icloud, .dev]
+        case .apps: return [.apps, .uninstall, .startup]
+        case .tidy: return [.wiper, .disk]
         }
     }
 }
@@ -66,14 +108,18 @@ struct ContentView: View {
     @AppStorage("appLanguage") private var language = AppLanguage.system.rawValue
     @AppStorage("appTheme") private var theme = AppTheme.system.rawValue
 
+    private var scanModels: [Pane: ScanModel] {
+        [.junk: junk, .systemData: systemData, .messengers: messengers, .clutter: clutter, .dev: dev,
+         .large: large, .duplicates: duplicates, .icloud: icloud, .startup: startup]
+    }
+
     var body: some View {
         HStack(spacing: 0) {
-            Sidebar(pane: $pane)
-                .frame(width: 236)
-            Rectangle().fill(Theme.hair).frame(width: 0.5)
+            Sidebar(pane: $pane, models: scanModels)
+                .frame(width: 240)
             VStack(spacing: 0) {
                 switch pane {
-                case .monitor: MonitorView(check: fullCheck)
+                case .monitor: HomeView(check: fullCheck)
                 case .junk:
                     CleanListView(model: junk, title: L("Мусор"),
                                   subtitle: L("Кэши, логи, кэши разработки, временные файлы и хвосты удалённых приложений."))
@@ -115,7 +161,7 @@ struct ContentView: View {
         }
         .background(Theme.paper)
         .ignoresSafeArea()
-        .tint(Theme.red)
+        .tint(Theme.accent)
         .id(language)   // смена языка — перерисовать весь интерфейс
         .onAppear {
             (AppTheme(rawValue: theme) ?? .system).apply()
@@ -123,8 +169,8 @@ struct ContentView: View {
                 fullCheck.sections = [
                     .init(pane: .junk, model: junk), .init(pane: .systemData, model: systemData),
                     .init(pane: .messengers, model: messengers), .init(pane: .clutter, model: clutter),
-                    .init(pane: .dev, model: dev), .init(pane: .duplicates, model: duplicates),
-                    .init(pane: .icloud, model: icloud),
+                    .init(pane: .duplicates, model: duplicates), .init(pane: .icloud, model: icloud),
+                    .init(pane: .dev, model: dev),
                 ]
             }
         }
@@ -135,88 +181,91 @@ struct ContentView: View {
     }
 }
 
+// MARK: - Боковая панель: группы и размер найденного у каждого пункта
+
 struct Sidebar: View {
     @Binding var pane: Pane
+    let models: [Pane: ScanModel]
     @State private var showSettings = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Logo()
-                .padding(.leading, 22)
-                .padding(.top, 46)
-                .padding(.bottom, 30)
-            ForEach(Pane.allCases.filter { $0 != .wiper && $0 != .history }) { p in
-                let on = pane == p
-                Button { pane = p } label: {
-                    HStack(spacing: 12) {
-                        Rectangle().fill(on ? Theme.red : Color.clear).frame(width: 2, height: 18)
-                        Image(systemName: p.icon)
-                            .font(.system(size: 12, weight: .light))
-                            .frame(width: 16)
-                        Text(p.title)
-                            .font(.system(size: 13, weight: on ? .medium : .regular))
-                        Spacer()
+                .padding(.leading, 18)
+                .padding(.top, 44)
+                .padding(.bottom, 18)
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 1) {
+                    row(.monitor)
+                    ForEach(NavGroup.allCases, id: \.self) { g in
+                        Text(g.title.uppercased())
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .tracking(0.8)
+                            .foregroundStyle(Theme.muted)
+                            .padding(.leading, 12)
+                            .padding(.top, 16)
+                            .padding(.bottom, 4)
+                        ForEach(g.panes) { p in row(p) }
                     }
-                    .foregroundStyle(on ? Theme.ink : Theme.muted)
-                    .padding(.vertical, 6)
-                    .padding(.leading, 20)
-                    .contentShape(Rectangle())
+                }
+                .padding(.horizontal, 10)
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .leading, spacing: 1) {
+                row(.history)
+                Button { showSettings.toggle() } label: {
+                    label(icon: "gearshape", title: L("Настройки"), on: false) { EmptyView() }
                 }
                 .buttonStyle(.plain)
+                .popover(isPresented: $showSettings, arrowEdge: .trailing) { SettingsView() }
             }
-            // Desktop Wiper — в самом низу списка, с красным акцентом
-            Rectangle().fill(Theme.hair).frame(height: 0.5)
-                .padding(.horizontal, 20).padding(.vertical, 10)
-            let wOn = pane == .wiper
-            Button { pane = .wiper } label: {
-                HStack(spacing: 12) {
-                    Rectangle().fill(Theme.red).frame(width: 2, height: 18).opacity(wOn ? 1 : 0.35)
-                    Image(systemName: Pane.wiper.icon)
-                        .font(.system(size: 12, weight: wOn ? .regular : .light))
-                        .frame(width: 16)
-                    Text(Pane.wiper.title)
-                        .font(.system(size: 13, weight: .medium))
-                    Spacer()
-                }
-                .foregroundStyle(Theme.red)
-                .padding(.vertical, 8)
-                .padding(.leading, 20)
-                .background(Theme.red.opacity(wOn ? 0.12 : 0.06))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            Spacer()
-            let hOn = pane == .history
-            Button { pane = .history } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: Pane.history.icon).font(.system(size: 12, weight: .light)).frame(width: 16)
-                    Text(Pane.history.title).font(.system(size: 13, weight: hOn ? .medium : .regular))
-                    Spacer()
-                }
-                .foregroundStyle(hOn ? Theme.ink : Theme.muted)
-                .padding(.vertical, 7)
-                .padding(.leading, 22)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            Button { showSettings.toggle() } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "gearshape").font(.system(size: 12, weight: .light)).frame(width: 16)
-                    Text(L("Настройки")).font(.system(size: 13))
-                    Spacer()
-                }
-                .foregroundStyle(Theme.muted)
-                .padding(.vertical, 8)
-                .padding(.leading, 22)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .popover(isPresented: $showSettings, arrowEdge: .trailing) { SettingsView() }
-            WaveLines(count: 6, amplitude: 9, opacity: 0.7, rise: 0.3)
-                .frame(height: 56)
+            .padding(.horizontal, 10)
+            .padding(.bottom, 14)
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Theme.paper)
+        .background(Theme.mist)
+    }
+
+    private func row(_ p: Pane) -> some View {
+        let on = pane == p
+        return Button { withAnimation(.easeOut(duration: 0.15)) { pane = p } } label: {
+            label(icon: p.icon, title: p.title, on: on) {
+                if let m = models[p] { SidebarSize(model: m) }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func label<T: View>(icon: String, title: String, on: Bool, @ViewBuilder trailing: () -> T) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 12.5, weight: on ? .semibold : .regular))
+                .frame(width: 18)
+            Text(title)
+                .font(.system(size: 13, weight: on ? .semibold : .regular, design: .rounded))
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            trailing()
+        }
+        .foregroundStyle(on ? Theme.accent : Theme.ink.opacity(0.85))
+        .padding(.vertical, 6)
+        .padding(.horizontal, 10)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(on ? Theme.mintSoft : Color.clear))
+        .contentShape(Rectangle())
+    }
+}
+
+private struct SidebarSize: View {
+    @ObservedObject var model: ScanModel
+    var body: some View {
+        if model.isScanning {
+            ProgressView().controlSize(.mini)
+        } else if model.hasScanned && !model.items.isEmpty {
+            Text(formatBytes(model.items.totalSize))
+                .font(.system(size: 11, design: .rounded))
+                .foregroundStyle(Theme.muted)
+                .monospacedDigit()
+        }
     }
 }
 
@@ -224,9 +273,10 @@ struct FullDiskAccessBanner: View {
     @AppStorage("fdaBannerHidden") private var hidden = false
     var body: some View {
         if !hidden {
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
+                IconBubble(systemName: "lock.open", tint: Theme.amber, size: 28)
                 Text(L("Для полного сканирования включи «Полный доступ к диску» для ScreenWiper."))
-                    .font(Theme.label(12))
+                    .font(Theme.label(12.5))
                     .foregroundStyle(Theme.ink)
                 Spacer()
                 Button(L("Открыть настройки")) {
@@ -236,14 +286,13 @@ struct FullDiskAccessBanner: View {
                 }
                 .buttonStyle(InkButton(kind: .outline))
                 Button { hidden = true } label: {
-                    Image(systemName: "xmark").font(.system(size: 10)).foregroundStyle(Theme.muted)
+                    Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.muted)
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.horizontal, 32)
-            .padding(.vertical, 12)
-            .background(Theme.mist)
-            .overlay(alignment: .top) { Rectangle().fill(Theme.red).frame(height: 1) }
+            .card(padding: 12, radius: 16)
+            .padding(.horizontal, 28)
+            .padding(.bottom, 14)
         }
     }
 }
@@ -261,24 +310,29 @@ struct CleanListView: View {
     var body: some View {
         VStack(spacing: 0) {
             ScreenHeader(title: title, subtitle: subtitle) {
-                Button(model.hasScanned ? L("Пересканировать") : L("Сканировать")) { model.scan() }
-                    .buttonStyle(InkButton(kind: model.hasScanned ? .outline : .primary))
-                    .keyboardShortcut("r")
-                    .disabled(model.isBusy)
+                Button { model.scan() } label: {
+                    Label(model.hasScanned ? L("Пересканировать") : L("Сканировать"), systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(InkButton(kind: model.hasScanned ? .outline : .primary))
+                .keyboardShortcut("r")
+                .disabled(model.isBusy)
             }
 
             if let extra { extra }
 
             if let s = model.status {
-                Text(s)
-                    .font(Theme.label(12))
-                    .foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 12)
-                    .overlay(alignment: .leading) { Rectangle().fill(Theme.red).frame(width: 2) }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 12)
+                HStack(spacing: 10) {
+                    Image(systemName: "info.circle").foregroundStyle(Theme.accent)
+                    Text(s)
+                        .font(Theme.label(12.5))
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.mintSoft))
+                .padding(.horizontal, 28)
+                .padding(.bottom, 10)
             }
 
             if model.isBusy {
@@ -288,79 +342,95 @@ struct CleanListView: View {
                     BusyView(text: L("Работаю…"))
                 }
             } else if model.items.isEmpty {
-                EmptyState(text: model.hasScanned ? L("Чисто — нажми, чтобы проверить ещё раз") : L("Нажми, чтобы сканировать")) { model.scan() }
+                EmptyState(text: model.hasScanned ? L("Чисто — нажми, чтобы проверить ещё раз") : L("Нажми, чтобы сканировать"),
+                           icon: model.hasScanned ? "checkmark.seal" : "magnifyingglass",
+                           button: model.hasScanned ? L("Пересканировать") : L("Сканировать")) { model.scan() }
             } else {
-                List {
-                    ForEach(model.categories, id: \.self) { cat in
-                        let idx = model.indices(in: cat)
-                        Section {
-                            ForEach(idx, id: \.self) { i in
-                                let it = model.items[i]
-                                ItemRow(item: $model.items[i]) { model.exclude(it) }
-                                    .listRowSeparatorTint(Theme.hair)
-                                    .listRowBackground(Theme.paper)
-                            }
-                        } header: {
-                            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                Text(cat).font(.system(size: 15, weight: .regular, design: .serif)).foregroundStyle(Theme.ink)
-                                Text("\(idx.count) · \(formatBytes(idx.map { model.items[$0] }.totalSize))")
-                                    .font(Theme.label(11)).foregroundStyle(Theme.muted)
-                                Spacer()
-                                Button(L("все")) { model.setAll(true, category: cat) }.buttonStyle(LinkText())
-                                Button(L("ничего")) { model.setAll(false, category: cat) }.buttonStyle(LinkText())
-                            }
-                            .padding(.top, 14)
-                            .padding(.bottom, 4)
+                ScrollView {
+                    LazyVStack(spacing: 14) {
+                        ForEach(model.categories, id: \.self) { cat in
+                            categoryCard(cat)
                         }
                     }
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 6)
+                    .padding(.bottom, 12)
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .background(Theme.paper)
 
                 let sel = model.selected
-                HStack(alignment: .center) {
+                HStack(alignment: .center, spacing: 14) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L("ВЫБРАНО · {0}", sel.count)).font(.system(size: 10, weight: .medium)).tracking(1.2).foregroundStyle(Theme.muted)
-                        Text(formatBytes(sel.totalSize)).font(Theme.title(24)).foregroundStyle(Theme.ink)
+                        Text(L("ВЫБРАНО · {0}", sel.count))
+                            .font(.system(size: 10, weight: .bold, design: .rounded)).tracking(0.8).foregroundStyle(Theme.muted)
+                        Text(formatBytes(sel.totalSize)).font(Theme.title(22)).foregroundStyle(Theme.ink)
                     }
                     Spacer()
                     Button(model.action == .evict ? L("Что произойдёт и оставить в iCloud…") : L("Что произойдёт и удалить…")) { showSummary = true }
-                        .buttonStyle(InkButton(kind: .danger))
+                        .buttonStyle(InkButton(kind: model.action == .evict ? .primary : .danger, large: true))
                         .disabled(sel.isEmpty)
                 }
-                .padding(.horizontal, 32)
-                .padding(.vertical, 14)
-                .overlay(alignment: .top) { Rectangle().fill(Theme.hair).frame(height: 0.5) }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
+                .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.card))
+                .shadow(color: .black.opacity(0.07), radius: 16, x: 0, y: -2)
+                .padding(.horizontal, 28)
+                .padding(.bottom, 14)
             }
         }
         .sheet(isPresented: $showSummary) { SummarySheet(model: model) }
         .sheet(item: $model.result) { r in ResultSheet(result: r) }
+    }
+
+    private func categoryCard(_ cat: String) -> some View {
+        let idx = model.indices(in: cat)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(cat).font(Theme.strong(14)).foregroundStyle(Theme.ink)
+                Spacer()
+                Button(L("все")) { model.setAll(true, category: cat) }.buttonStyle(LinkText())
+                Button(L("ничего")) { model.setAll(false, category: cat) }.buttonStyle(LinkText())
+                Text("\(idx.count) · \(formatBytes(idx.map { model.items[$0] }.totalSize))")
+                    .font(Theme.label(12)).foregroundStyle(Theme.muted).monospacedDigit()
+                    .padding(.leading, 6)
+            }
+            .padding(.bottom, 8)
+            ForEach(idx, id: \.self) { i in
+                let it = model.items[i]
+                Rectangle().fill(Theme.hair).frame(height: 0.5)
+                ItemRow(item: $model.items[i]) { model.exclude(it) }
+            }
+        }
+        .card(padding: 16)
     }
 }
 
 struct ItemRow: View {
     @Binding var item: CleanItem
     var onExclude: (() -> Void)? = nil
+    @State private var hover = false
 
     var body: some View {
         Toggle(isOn: $item.selected) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Text(item.title).font(.system(size: 13)).foregroundStyle(Theme.ink).lineLimit(1)
-                    RiskBadge(risk: item.risk)
-                    RecoveryBadge(recovery: item.recovery)
-                    Spacer()
-                    Text(formatBytes(item.size)).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.ink)
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.title).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Theme.ink).lineLimit(1)
+                    Text(hover ? FS.prettyPath(item.url) : item.effect)
+                        .font(Theme.label(11.5)).foregroundStyle(Theme.muted)
+                        .lineLimit(1).truncationMode(.middle)
                 }
-                Text(FS.prettyPath(item.url))
-                    .font(Theme.label(10.5)).foregroundStyle(Theme.muted)
-                    .lineLimit(1).truncationMode(.middle)
-                Text(item.effect).font(Theme.label(11)).foregroundStyle(Theme.ink.opacity(0.72))
+                Spacer(minLength: 8)
+                RecoveryBadge(recovery: item.recovery)
+                RiskBadge(risk: item.risk)
+                Text(formatBytes(item.size))
+                    .font(.system(size: 12.5, weight: .semibold, design: .rounded)).foregroundStyle(Theme.ink)
+                    .monospacedDigit()
+                    .frame(minWidth: 64, alignment: .trailing)
             }
-            .padding(.vertical, 5)
+            .padding(.vertical, 8)
         }
         .toggleStyle(InkCheckbox())
+        .onHover { hover = $0 }
+        .help(FS.prettyPath(item.url) + "\n" + item.effect)
         .contextMenu {
             Button(L("Открыть")) { NSWorkspace.shared.open(item.url) }
             Button(L("Показать в Finder")) { revealInFinder(item.url) }
@@ -375,19 +445,15 @@ struct ItemRow: View {
 struct RiskBadge: View {
     let risk: Risk
     var body: some View {
-        let fill: Color = risk == .review ? Theme.red : Color.clear
-        let fg: Color = risk == .review ? .white : (risk == .caution ? Theme.red : Theme.muted)
-        let border: Color = risk == .safe ? Theme.hair : Theme.red
-        Text(L(risk.rawValue).uppercased())
-            .font(.system(size: 8.5, weight: .medium))
-            .tracking(0.8)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .foregroundStyle(fg)
-            .background(fill)
-            .overlay(Rectangle().stroke(border, lineWidth: 0.75))
+        switch risk {
+        case .safe: Pill(text: L(risk.rawValue))
+        case .caution: Pill(text: L(risk.rawValue), fg: Theme.amber, bg: Theme.amberSoft)
+        case .review: Pill(text: L(risk.rawValue), fg: Theme.danger, bg: Theme.dangerSoft)
+        }
     }
 }
+
+// MARK: - «Что произойдёт» перед удалением
 
 struct SummarySheet: View {
     @ObservedObject var model: ScanModel
@@ -397,88 +463,103 @@ struct SummarySheet: View {
         let sel = model.selected
         let groups = Dictionary(grouping: sel, by: \.category).sorted { $0.value.totalSize > $1.value.totalSize }
         let risky = sel.filter { $0.risk != .safe }
+        let permanent = sel.filter { $0.recovery == .gone }
 
-        VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .topLeading) {
-                WaveLines(count: 5, amplitude: 10, opacity: 0.5, rise: 0.3)
-                    .mask(LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing))
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L("Что произойдёт")).font(Theme.title(28)).foregroundStyle(Theme.ink)
-                    Rectangle().fill(Theme.red).frame(width: 28, height: 1)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(L("Что произойдёт")).font(Theme.title(24)).foregroundStyle(Theme.ink)
                     Text(model.action == .evict
                          ? L("Оставить только в iCloud: {0} объектов · {1}", sel.count, formatBytes(sel.totalSize))
                          : L("В Корзину: {0} объектов · {1}", sel.count, formatBytes(sel.totalSize)))
-                        .font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.ink)
+                        .font(Theme.label(13)).foregroundStyle(Theme.muted)
                 }
-                .padding(28)
+                Spacer()
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.muted)
+                        .frame(width: 28, height: 28).background(Circle().fill(Theme.mist))
+                }
+                .buttonStyle(.plain)
             }
-            .frame(height: 130)
-            .overlay(alignment: .bottom) { Rectangle().fill(Theme.hair).frame(height: 0.5) }
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    ForEach(groups, id: \.key) { group in
+                VStack(spacing: 0) {
+                    ForEach(Array(groups.enumerated()), id: \.element.key) { n, group in
                         let items = group.value
                         let effects = Array(Set(items.map(\.effect))).sorted()
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(group.key).font(.system(size: 14, design: .serif)).foregroundStyle(Theme.ink)
-                                Spacer()
-                                Text("\(items.count) · \(formatBytes(items.totalSize))")
-                                    .font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.muted)
+                        if n > 0 { Rectangle().fill(Theme.hair).frame(height: 0.5) }
+                        HStack(alignment: .top, spacing: 12) {
+                            IconBubble(systemName: items.contains { $0.risk != .safe } ? "exclamationmark" : "arrow.triangle.2.circlepath",
+                                       tint: items.contains { $0.risk != .safe } ? Theme.amber : Theme.accent, size: 26)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(group.key).font(Theme.strong(13)).foregroundStyle(Theme.ink)
+                                ForEach(effects.prefix(3), id: \.self) { e in
+                                    Text(e).font(Theme.label(11.5)).foregroundStyle(Theme.muted)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                if effects.count > 3 {
+                                    Text(L("…и ещё {0}", effects.count - 3)).font(Theme.label(11.5)).foregroundStyle(Theme.muted)
+                                }
                             }
-                            ForEach(effects.prefix(4), id: \.self) { e in
-                                Text(e).font(Theme.label(11.5)).foregroundStyle(Theme.ink.opacity(0.7))
-                            }
-                            if effects.count > 4 {
-                                Text(L("…и ещё {0}", effects.count - 4)).font(Theme.label(11.5)).foregroundStyle(Theme.muted)
-                            }
+                            Spacer()
+                            Text(formatBytes(items.totalSize))
+                                .font(Theme.strong(12.5)).foregroundStyle(Theme.ink).monospacedDigit()
                         }
-                        .padding(.leading, 12)
-                        .overlay(alignment: .leading) { Rectangle().fill(Theme.red.opacity(0.7)).frame(width: 1) }
+                        .padding(12)
                     }
                 }
-                .padding(28)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.mist))
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                if !risky.isEmpty {
-                    Text(L("Среди выбранного {0} пунктов с пометкой «Осторожно» или «Проверь вручную».", risky.count))
-                        .font(Theme.label(12)).foregroundStyle(Theme.red)
+            if !risky.isEmpty || (model.action == .trash && !permanent.isEmpty) {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.amber)
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !risky.isEmpty {
+                            Text(L("Среди выбранного {0} пунктов с пометкой «Осторожно» или «Проверь вручную».", risky.count))
+                        }
+                        if model.action == .trash && !permanent.isEmpty {
+                            Text(L("{0} пунктов ({1}) — уникальные данные: после очистки Корзины их не вернуть.", permanent.count, formatBytes(permanent.totalSize)))
+                        }
+                    }
+                    .font(Theme.label(12)).foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
                 }
-                let permanent = sel.filter { $0.recovery == .gone }
-                if model.action == .trash && !permanent.isEmpty {
-                    Text(L("{0} пунктов ({1}) — уникальные данные: после очистки Корзины их не вернуть.", permanent.count, formatBytes(permanent.totalSize)))
-                        .font(Theme.label(12)).foregroundStyle(Theme.red)
-                }
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.amberSoft))
+            }
+
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.shield").foregroundStyle(Theme.accent)
                 Text(model.action == .evict
                      ? L("Файлы останутся в iCloud Drive и в Finder, но перестанут занимать место на Mac. Открыл — скачались заново.")
                      : L("Место освободится после очистки Корзины. До этого всё можно вернуть в разделе «История»."))
                     .font(Theme.label(12)).foregroundStyle(Theme.muted)
-                HStack {
-                    Spacer()
-                    Button(L("Отмена")) { dismiss() }
-                        .buttonStyle(InkButton(kind: .outline))
-                        .keyboardShortcut(.cancelAction)
-                    Button(model.action == .evict ? L("Оставить только в iCloud") : L("Переместить в Корзину")) {
-                        model.performSelected()
-                        dismiss()
-                    }
-                    .buttonStyle(InkButton(kind: .danger))
-                    .keyboardShortcut(.defaultAction)
-                }
-                .padding(.top, 6)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(28)
-            .overlay(alignment: .top) { Rectangle().fill(Theme.hair).frame(height: 0.5) }
+
+            HStack {
+                Spacer()
+                Button(L("Отмена")) { dismiss() }
+                    .buttonStyle(InkButton(kind: .outline))
+                    .keyboardShortcut(.cancelAction)
+                Button {
+                    model.performSelected()
+                    dismiss()
+                } label: {
+                    Label(model.action == .evict ? L("Оставить только в iCloud") : L("Переместить в Корзину"),
+                          systemImage: model.action == .evict ? "icloud.and.arrow.up" : "trash")
+                }
+                .buttonStyle(InkButton(kind: model.action == .evict ? .primary : .danger))
+                .keyboardShortcut(.defaultAction)
+            }
         }
-        .frame(width: 600, height: 540)
-        .background(Theme.paper)
+        .padding(26)
+        .frame(width: 580, height: 540)
+        .background(Theme.card)
     }
 }
-
-// MARK: - Деинсталлятор
 
 struct UninstallerView: View {
     @State private var apps: [AppInfo] = []
@@ -496,7 +577,7 @@ struct UninstallerView: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L("Приложения")).font(Theme.title(22)).foregroundStyle(Theme.ink)
-                    Rectangle().fill(Theme.red).frame(width: 22, height: 1)
+                    
                     TextField(L("Поиск"), text: $query)
                         .textFieldStyle(.plain)
                         .font(Theme.label(13))
@@ -535,7 +616,7 @@ struct UninstallerView: View {
                                     ? L("{0} — приложение уже в Корзине. Здесь только его хвосты в ~/Library.", app.bundleID)
                                     : L("{0} — приложение и все найденные хвосты в ~/Library.", app.bundleID))
                 } else {
-                    EmptyState(text: L("Выбери приложение"))
+                    EmptyState(text: L("Выбери приложение"), icon: "xmark.app")
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -563,7 +644,7 @@ struct UninstallerView: View {
         let on = selection == app
         Button { selection = app } label: {
             HStack(spacing: 10) {
-                Rectangle().fill(on ? Theme.red : Color.clear).frame(width: 2, height: 20)
+                Capsule().fill(on ? Theme.accent : Color.clear).frame(width: 3, height: 20)
                 Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path))
                     .resizable().frame(width: 20, height: 20)
                 Text(app.name).font(.system(size: 12.5, weight: on ? .medium : .regular))
@@ -589,71 +670,8 @@ struct UninstallerView: View {
     }
 }
 
-// MARK: - Мониторинг
 
-struct MonitorView: View {
-    @EnvironmentObject var monitor: SystemMonitor
-    @ObservedObject var check: FullCheckModel
 
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            // солнце и волны
-            GeometryReader { g in
-                Circle()
-                    .fill(Theme.red)
-                    .frame(width: 150, height: 150)
-                    .position(x: g.size.width - 150, y: 150)
-                WaveLines(count: 12, amplitude: 22, opacity: 0.75, lineWidth: 0.9, rise: 0.35)
-                    .frame(height: g.size.height * 0.55)
-                    .offset(y: g.size.height * 0.45)
-            }
-
-            ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L("Мониторинг")).font(Theme.title(30)).foregroundStyle(Theme.ink)
-                    Rectangle().fill(Theme.red).frame(width: 28, height: 1)
-                }
-                Meter(title: L("ПРОЦЕССОР"), big: "\(Int(monitor.cpu * 100))%", detail: "", value: monitor.cpu)
-                Meter(title: L("ПАМЯТЬ"), big: "\(Int(monitor.memFraction * 100))%",
-                      detail: L("{0} из {1}", formatBytes(Int64(monitor.memUsed)), formatBytes(Int64(monitor.memTotal))),
-                      value: monitor.memFraction)
-                Meter(title: L("ДИСК"), big: formatBytes(monitor.diskFree),
-                      detail: L("свободно из {0}", formatBytes(monitor.diskTotal)),
-                      value: monitor.diskFraction)
-                FullCheckPanel(check: check, combined: check.combined)
-            }
-            .padding(.horizontal, 32)
-            .padding(.top, 40)
-            .padding(.bottom, 24)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-}
-
-struct Meter: View {
-    let title: String
-    let big: String
-    let detail: String
-    let value: Double
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.system(size: 10, weight: .medium)).tracking(1.6).foregroundStyle(Theme.muted)
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(big).font(Theme.title(38)).foregroundStyle(Theme.ink).monospacedDigit()
-                Text(detail).font(Theme.label(12)).foregroundStyle(Theme.muted)
-            }
-            ThinBar(value: value, color: value > 0.85 ? Theme.red : Theme.ink, height: 1.5)
-                .frame(width: 360)
-        }
-        .padding(.trailing, 18)
-        .padding(.vertical, 6)
-        .background(Theme.paper.opacity(0.85))
-    }
-}
 
 struct MenuBarView: View {
     @EnvironmentObject var monitor: SystemMonitor
