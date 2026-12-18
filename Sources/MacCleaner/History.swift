@@ -81,9 +81,16 @@ final class TrashHistory: ObservableObject {
     }
 }
 
+/// Попытка удалить защищённый путь. Сканеры такие пути не показывают, это страховка от ошибки.
+struct GuardError: LocalizedError {
+    let reason: String
+    var errorDescription: String? { reason }
+}
+
 enum Trash {
     /// Перемещает в Корзину и записывает в Историю.
     static func move(_ url: URL, size: Int64, source: String) throws {
+        if let why = Guard.reason(for: url) { throw GuardError(reason: why) }
         var result: NSURL?
         try FS.fm.trashItem(at: url, resultingItemURL: &result)
         TrashHistory.shared.add(TrashRecord(original: url.path, trashed: (result as URL?)?.path,

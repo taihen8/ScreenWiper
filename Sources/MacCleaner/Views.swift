@@ -2,12 +2,14 @@ import SwiftUI
 import AppKit
 
 enum Pane: String, CaseIterable, Identifiable {
-    case monitor, junk, clutter, dev, large, duplicates, icloud, apps, uninstall, disk, startup, history, wiper
+    case monitor, junk, systemData, messengers, clutter, dev, large, duplicates, icloud, apps, uninstall, disk, startup, history, wiper
     var id: String { rawValue }
     var title: String {
         switch self {
         case .monitor: return L("Мониторинг")
         case .junk: return L("Мусор")
+        case .systemData: return L("Системные данные")
+        case .messengers: return L("Мессенджеры")
         case .clutter: return L("Скриншоты и загрузки")
         case .dev: return L("Dev-проекты")
         case .large: return L("Большие и старые")
@@ -16,7 +18,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .history: return L("История")
         case .apps: return L("Редкие приложения")
         case .uninstall: return L("Деинсталлятор")
-        case .disk: return L("Анализ диска")
+        case .disk: return L("Карта диска")
         case .startup: return L("Автозагрузка")
         case .wiper: return "Desktop Wiper"
         }
@@ -25,6 +27,8 @@ enum Pane: String, CaseIterable, Identifiable {
         switch self {
         case .monitor: return "gauge.with.dots.needle.33percent"
         case .junk: return "trash"
+        case .systemData: return "internaldrive"
+        case .messengers: return "bubble.left.and.bubble.right"
         case .clutter: return "camera.viewfinder"
         case .dev: return "hammer"
         case .large: return "doc.on.doc"
@@ -47,6 +51,9 @@ func revealInFinder(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting
 struct ContentView: View {
     @State private var pane: Pane = .monitor
     @StateObject private var junk = ScanModel(source: L("Мусор"), scanner: JunkScanner.scan)
+    @StateObject private var systemData = ScanModel(source: L("Системные данные"), scanner: SystemDataScanner.scan)
+    @StateObject private var systemSummary = SystemDataModel()
+    @StateObject private var messengers = ScanModel(source: L("Мессенджеры"), scanner: Messengers.scan)
     @StateObject private var clutter = ScanModel(source: L("Скриншоты и загрузки"), scanner: ClutterScanner.scan)
     @StateObject private var dev = ScanModel(source: L("Dev-проекты"), scanner: DevScanner.scan)
     @StateObject private var large = ScanModel(source: L("Большие и старые"), scanner: LargeFilesScanner.scan)
@@ -54,6 +61,7 @@ struct ContentView: View {
     @StateObject private var icloud = ScanModel(source: "iCloud Drive", action: .evict, scanner: ICloudScanner.scan)
     @StateObject private var startup = ScanModel(source: L("Автозагрузка"), scanner: StartupScanner.scan)
     @StateObject private var wiper = DesktopWiperModel()
+    @StateObject private var fullCheck = FullCheckModel()
     @StateObject private var rareApps = RareAppsModel()
     @AppStorage("appLanguage") private var language = AppLanguage.system.rawValue
     @AppStorage("appTheme") private var theme = AppTheme.system.rawValue
@@ -65,10 +73,17 @@ struct ContentView: View {
             Rectangle().fill(Theme.hair).frame(width: 0.5)
             VStack(spacing: 0) {
                 switch pane {
-                case .monitor: MonitorView()
+                case .monitor: MonitorView(check: fullCheck)
                 case .junk:
                     CleanListView(model: junk, title: L("Мусор"),
                                   subtitle: L("Кэши, логи, кэши разработки, временные файлы и хвосты удалённых приложений."))
+                case .systemData:
+                    CleanListView(model: systemData, title: L("Системные данные"),
+                                  subtitle: L("Из чего складываются «Системные данные» в Настройках → Хранилище: бэкапы iPhone, прошивки, снимки Time Machine, кэши."),
+                                  extra: AnyView(SystemDataHeader(model: systemSummary)))
+                case .messengers:
+                    CleanListView(model: messengers, title: L("Мессенджеры"),
+                                  subtitle: L("Кэш и медиа Telegram, WhatsApp, Slack, Discord, Signal, Teams и Viber. Кэш отмечен сразу, медиа из чатов — только вручную. Закрой мессенджер перед очисткой."))
                 case .clutter:
                     CleanListView(model: clutter, title: L("Скриншоты и загрузки"),
                                   subtitle: L("Скриншоты и записи экрана, установщики .dmg / .pkg и старые выгрузки (csv, xlsx, pdf, zip…) в Загрузках и на Рабочем столе."))
@@ -102,8 +117,21 @@ struct ContentView: View {
         .ignoresSafeArea()
         .tint(Theme.red)
         .id(language)   // смена языка — перерисовать весь интерфейс
-        .onAppear { (AppTheme(rawValue: theme) ?? .system).apply() }
+        .onAppear {
+            (AppTheme(rawValue: theme) ?? .system).apply()
+            if fullCheck.sections.isEmpty {
+                fullCheck.sections = [
+                    .init(pane: .junk, model: junk), .init(pane: .systemData, model: systemData),
+                    .init(pane: .messengers, model: messengers), .init(pane: .clutter, model: clutter),
+                    .init(pane: .dev, model: dev), .init(pane: .duplicates, model: duplicates),
+                    .init(pane: .icloud, model: icloud),
+                ]
+            }
+        }
         .onChange(of: theme) { t in (AppTheme(rawValue: t) ?? .system).apply() }
+        .onReceive(NotificationCenter.default.publisher(for: .screenWiperNavigate)) { note in
+            if let raw = note.object as? String, let p = Pane(rawValue: raw) { pane = p }
+        }
     }
 }
 
@@ -130,7 +158,7 @@ struct Sidebar: View {
                         Spacer()
                     }
                     .foregroundStyle(on ? Theme.ink : Theme.muted)
-                    .padding(.vertical, 7)
+                    .padding(.vertical, 6)
                     .padding(.leading, 20)
                     .contentShape(Rectangle())
                 }
@@ -185,7 +213,7 @@ struct Sidebar: View {
             .buttonStyle(.plain)
             .popover(isPresented: $showSettings, arrowEdge: .trailing) { SettingsView() }
             WaveLines(count: 6, amplitude: 9, opacity: 0.7, rise: 0.3)
-                .frame(height: 80)
+                .frame(height: 56)
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Theme.paper)
@@ -226,6 +254,8 @@ struct CleanListView: View {
     @ObservedObject var model: ScanModel
     let title: String
     let subtitle: String
+    /// Дополнительный блок под заголовком (например, сводка «Системных данных»).
+    var extra: AnyView? = nil
     @State private var showSummary = false
 
     var body: some View {
@@ -236,6 +266,8 @@ struct CleanListView: View {
                     .keyboardShortcut("r")
                     .disabled(model.isBusy)
             }
+
+            if let extra { extra }
 
             if let s = model.status {
                 Text(s)
@@ -250,7 +282,11 @@ struct CleanListView: View {
             }
 
             if model.isBusy {
-                BusyView(text: L("Сканирую…"))
+                if model.isScanning {
+                    ScanBusyView(text: L("Сканирую…"), detail: model.progress) { model.cancelScan() }
+                } else {
+                    BusyView(text: L("Работаю…"))
+                }
             } else if model.items.isEmpty {
                 EmptyState(text: model.hasScanned ? L("Чисто — нажми, чтобы проверить ещё раз") : L("Нажми, чтобы сканировать")) { model.scan() }
             } else {
@@ -299,6 +335,7 @@ struct CleanListView: View {
             }
         }
         .sheet(isPresented: $showSummary) { SummarySheet(model: model) }
+        .sheet(item: $model.result) { r in ResultSheet(result: r) }
     }
 }
 
@@ -312,6 +349,7 @@ struct ItemRow: View {
                 HStack(spacing: 8) {
                     Text(item.title).font(.system(size: 13)).foregroundStyle(Theme.ink).lineLimit(1)
                     RiskBadge(risk: item.risk)
+                    RecoveryBadge(recovery: item.recovery)
                     Spacer()
                     Text(formatBytes(item.size)).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.ink)
                 }
@@ -409,6 +447,11 @@ struct SummarySheet: View {
                     Text(L("Среди выбранного {0} пунктов с пометкой «Осторожно» или «Проверь вручную».", risky.count))
                         .font(Theme.label(12)).foregroundStyle(Theme.red)
                 }
+                let permanent = sel.filter { $0.recovery == .gone }
+                if model.action == .trash && !permanent.isEmpty {
+                    Text(L("{0} пунктов ({1}) — уникальные данные: после очистки Корзины их не вернуть.", permanent.count, formatBytes(permanent.totalSize)))
+                        .font(Theme.label(12)).foregroundStyle(Theme.red)
+                }
                 Text(model.action == .evict
                      ? L("Файлы останутся в iCloud Drive и в Finder, но перестанут занимать место на Mac. Открыл — скачались заново.")
                      : L("Место освободится после очистки Корзины. До этого всё можно вернуть в разделе «История»."))
@@ -442,7 +485,7 @@ struct UninstallerView: View {
     @State private var trashed: [AppInfo] = []
     @State private var query = ""
     @State private var selection: AppInfo?
-    @StateObject private var leftovers = ScanModel(source: L("Деинсталлятор"), scanner: { [] })
+    @StateObject private var leftovers = ScanModel(source: L("Деинсталлятор"), deselectPermanent: false, scanner: { [] })
 
     var filtered: [AppInfo] {
         query.isEmpty ? apps : apps.filter { $0.name.localizedCaseInsensitiveContains(query) }
@@ -506,10 +549,14 @@ struct UninstallerView: View {
             leftovers.scanner = { AppScanner.leftovers(for: app, includeApp: !inTrash) }
             leftovers.scan()
         }
-        .onChange(of: leftovers.isBusy) { busy in
-            guard !busy, let app = selection, leftovers.hasScanned else { return }
-            if !FS.exists(app.url) || (isTrashed(app) && leftovers.items.isEmpty) { selection = nil; reloadApps() }
-        }
+        .onChange(of: leftovers.isBusy) { busy in if !busy { dropFinishedApp() } }
+        // Экран результата показываем до конца, а уже потом убираем удалённое приложение из списка.
+        .onChange(of: leftovers.result == nil) { closed in if closed { dropFinishedApp() } }
+    }
+
+    private func dropFinishedApp() {
+        guard !leftovers.isBusy, leftovers.result == nil, let app = selection, leftovers.hasScanned else { return }
+        if !FS.exists(app.url) || (isTrashed(app) && leftovers.items.isEmpty) { selection = nil; reloadApps() }
     }
 
     @ViewBuilder private func appRow(_ app: AppInfo) -> some View {
@@ -542,73 +589,11 @@ struct UninstallerView: View {
     }
 }
 
-// MARK: - Анализ диска
-
-struct DiskView: View {
-    @StateObject private var model = DiskModel()
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ScreenHeader(title: L("Анализ диска"), subtitle: FS.prettyPath(model.current)) {
-                HStack(spacing: 8) {
-                    Button { model.back() } label: { Image(systemName: "chevron.left") }
-                        .buttonStyle(InkButton(kind: .outline))
-                        .disabled(model.path.count <= 1)
-                    Button(L("Домой")) { model.setRoot(FS.home) }
-                        .buttonStyle(InkButton(kind: .outline))
-                    Button(L("Папка…")) {
-                        let p = NSOpenPanel()
-                        p.canChooseDirectories = true
-                        p.canChooseFiles = false
-                        if p.runModal() == .OK, let u = p.url { model.setRoot(u) }
-                    }
-                    .buttonStyle(InkButton(kind: .primary))
-                }
-            }
-
-            if model.loading {
-                BusyView(text: L("Считаю размеры…"))
-            } else {
-                let maxSize = max(model.entries.first?.size ?? 1, 1)
-                List(model.entries) { e in
-                    HStack(spacing: 12) {
-                        Image(systemName: e.isDir ? "folder" : "doc")
-                            .font(.system(size: 12, weight: .light))
-                            .foregroundStyle(e.isDir ? Theme.ink : Theme.muted)
-                            .frame(width: 16)
-                        Text(e.url.lastPathComponent).font(.system(size: 13)).foregroundStyle(Theme.ink).lineLimit(1)
-                        Spacer()
-                        ThinBar(value: Double(e.size) / Double(maxSize), color: Theme.red, height: 1.5)
-                            .frame(width: 180)
-                        Text(formatBytes(e.size))
-                            .font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.ink)
-                            .frame(width: 90, alignment: .trailing)
-                    }
-                    .padding(.vertical, 4)
-                    .contentShape(Rectangle())
-                    .onTapGesture(count: 2) { if e.isDir { model.open(e.url) } }
-                    .contextMenu { Button(L("Показать в Finder")) { revealInFinder(e.url) } }
-                    .listRowSeparatorTint(Theme.hair)
-                    .listRowBackground(Theme.paper)
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-
-                Text(L("Двойной клик — открыть папку · правый клик — показать в Finder"))
-                    .font(Theme.label(11)).foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 32).padding(.vertical, 10)
-                    .overlay(alignment: .top) { Rectangle().fill(Theme.hair).frame(height: 0.5) }
-            }
-        }
-        .onAppear { if model.entries.isEmpty { model.load() } }
-    }
-}
-
 // MARK: - Мониторинг
 
 struct MonitorView: View {
     @EnvironmentObject var monitor: SystemMonitor
+    @ObservedObject var check: FullCheckModel
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -623,7 +608,8 @@ struct MonitorView: View {
                     .offset(y: g.size.height * 0.45)
             }
 
-            VStack(alignment: .leading, spacing: 34) {
+            ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L("Мониторинг")).font(Theme.title(30)).foregroundStyle(Theme.ink)
                     Rectangle().fill(Theme.red).frame(width: 28, height: 1)
@@ -635,9 +621,13 @@ struct MonitorView: View {
                 Meter(title: L("ДИСК"), big: formatBytes(monitor.diskFree),
                       detail: L("свободно из {0}", formatBytes(monitor.diskTotal)),
                       value: monitor.diskFraction)
+                FullCheckPanel(check: check, combined: check.combined)
             }
             .padding(.horizontal, 32)
             .padding(.top, 40)
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
