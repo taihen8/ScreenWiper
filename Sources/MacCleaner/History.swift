@@ -188,14 +188,14 @@ struct HistoryView: View {
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 12)
-                    .overlay(alignment: .leading) { Rectangle().fill(Theme.red).frame(width: 2) }
+                    .overlay(alignment: .leading) { Capsule().fill(Theme.accent).frame(width: 3) }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 32)
                     .padding(.vertical, 12)
             }
 
             if history.records.isEmpty {
-                EmptyState(text: L("Пока ничего не удалялось"))
+                EmptyState(text: L("Пока ничего не удалялось"), icon: "clock.arrow.circlepath")
             } else {
                 List {
                     ForEach(history.records) { r in

@@ -382,7 +382,6 @@ struct DesktopWiperView: View {
                 .padding(.horizontal, 32)
                 .padding(.vertical, 12)
                 .background(Theme.mist)
-                .overlay(alignment: .top) { Rectangle().fill(Theme.red).frame(height: 1) }
             }
 
             if let s = model.status {
@@ -391,7 +390,7 @@ struct DesktopWiperView: View {
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 12)
-                    .overlay(alignment: .leading) { Rectangle().fill(Theme.red).frame(width: 2) }
+                    .overlay(alignment: .leading) { Capsule().fill(Theme.accent).frame(width: 3) }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 32)
                     .padding(.vertical, 12)
@@ -400,9 +399,9 @@ struct DesktopWiperView: View {
             if model.isBusy {
                 BusyView(text: L("Смотрю на рабочий стол…"))
             } else if !model.hasScanned {
-                EmptyState(text: L("Нажми — сначала покажу план, ничего не двигая")) { rescan() }
+                EmptyState(text: L("Нажми — сначала покажу план, ничего не двигая"), icon: "menubar.dock.rectangle", button: L("Посмотреть, что будет")) { rescan() }
             } else if model.files.isEmpty {
-                EmptyState(text: L("На рабочем столе нечего раскладывать")) { rescan() }
+                EmptyState(text: L("На рабочем столе нечего раскладывать"), icon: "checkmark.seal", button: L("Обновить")) { rescan() }
             } else {
                 List {
                     ForEach(model.folders, id: \.self) { folder in

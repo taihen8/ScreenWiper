@@ -114,7 +114,7 @@ struct DiskSunburst: View {
         if hover { return Theme.ink }
         let base: [Double] = [0.95, 0.7, 0.5, 0.35]
         let o = base[s.shade % base.count] * (s.ring == 0 ? 1 : 0.55)
-        return s.entry.isDir ? Theme.red.opacity(o) : Theme.muted.opacity(o * 0.8)
+        return s.entry.isDir ? Theme.accent.opacity(o) : Theme.muted.opacity(o * 0.8)
     }
 }
 
@@ -146,7 +146,7 @@ struct DiskView: View {
                 Text(s)
                     .font(Theme.label(12)).foregroundStyle(Theme.ink)
                     .padding(.leading, 12)
-                    .overlay(alignment: .leading) { Rectangle().fill(Theme.red).frame(width: 2) }
+                    .overlay(alignment: .leading) { Capsule().fill(Theme.accent).frame(width: 3) }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 32).padding(.vertical, 10)
             }
@@ -154,7 +154,7 @@ struct DiskView: View {
             if model.loading {
                 ScanBusyView(text: L("Считаю размеры…"), detail: model.progress) { model.cancel() }
             } else if model.entries.isEmpty {
-                EmptyState(text: L("Нажми, чтобы посчитать")) { model.load() }
+                EmptyState(text: L("Нажми, чтобы посчитать"), icon: "chart.pie", button: L("Посчитать")) { model.load() }
             } else {
                 HStack(spacing: 0) {
                     DiskSunburst(entries: model.entries, total: model.total, hovered: $hovered) { model.open($0.url) }
@@ -199,7 +199,7 @@ struct DiskView: View {
                 Text(e.url.lastPathComponent).font(.system(size: 13, weight: isHover ? .medium : .regular))
                     .foregroundStyle(Theme.ink).lineLimit(1)
                 Spacer()
-                ThinBar(value: Double(e.size) / Double(maxSize), color: Theme.red, height: 1.5)
+                ThinBar(value: Double(e.size) / Double(maxSize), height: 5)
                     .frame(width: 120)
                 Text(formatBytes(e.size))
                     .font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.ink)
