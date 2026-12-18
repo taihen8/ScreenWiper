@@ -105,6 +105,7 @@ struct ContentView: View {
     @StateObject private var wiper = DesktopWiperModel()
     @StateObject private var fullCheck = FullCheckModel()
     @StateObject private var rareApps = RareAppsModel()
+    @State private var whatsNew: [WhatsNew.Release] = []
     @AppStorage("appLanguage") private var language = AppLanguage.system.rawValue
     @AppStorage("appTheme") private var theme = AppTheme.system.rawValue
 
@@ -175,6 +176,21 @@ struct ContentView: View {
             }
         }
         .onChange(of: theme) { t in (AppTheme(rawValue: t) ?? .system).apply() }
+        .task {
+            // Показываем, когда окно уже на экране: лист, открытый в момент запуска, macOS может не показать.
+            let pending = WhatsNew.atLaunch
+            guard !pending.isEmpty, !WhatsNew.shownThisLaunch else { return }
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            if Task.isCancelled || WhatsNew.shownThisLaunch { return }   // окно пересоздали — покажет новое
+            WhatsNew.shownThisLaunch = true
+            whatsNew = pending
+        }
+        .sheet(isPresented: Binding(get: { !whatsNew.isEmpty }, set: { if !$0 { whatsNew = [] } })) {
+            WhatsNewSheet(releases: whatsNew)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .screenWiperShowWhatsNew)) { _ in
+            whatsNew = WhatsNew.forSettings
+        }
         .onReceive(NotificationCenter.default.publisher(for: .screenWiperNavigate)) { note in
             if let raw = note.object as? String, let p = Pane(rawValue: raw) { pane = p }
         }
