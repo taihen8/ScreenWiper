@@ -1,0 +1,25 @@
+ScreenWiper
+Copyright 2026 Bohdan (taihen8)
+
+LICENSING
+- Versions after v1.2.0 (starting with v1.3.0) are licensed under the
+  Functional Source License, Version 1.1, MIT Future License (FSL-1.1-MIT),
+  see LICENSE. Each version becomes available under the MIT license two years
+  after it is made available.
+- Versions v1.0.0, v1.1.0 and v1.2.0 (commits up to fd46b46, tag v1.2.0)
+  remain licensed under the MIT license, see LICENSE-MIT.
+
+TRADEMARKS
+"ScreenWiper", the ScreenWiper icon and logo are trademarks of the licensor.
+Neither license grants any right to use them. Forks and derivative works must
+use a different name and icon.
+
+COMMERCIAL LICENSING
+For uses not permitted by FSL-1.1-MIT (for example, embedding ScreenWiper code
+in a commercial product with similar functionality, OEM or resale), a
+commercial license may be available from the licensor. Contact via
+https://github.com/taihen8.
+
+CONTRIBUTIONS
+Contributions are accepted only under the Contributor License Agreement in
+CLA.md.
