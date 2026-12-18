@@ -19,7 +19,13 @@ enum DuplicateScanner {
             guard let en = FS.fm.enumerator(at: root, includingPropertiesForKeys: Array(keys),
                                             options: [.skipsHiddenFiles, .skipsPackageDescendants],
                                             errorHandler: { _, _ in true }) else { continue }
+            var n = 0
             for case let f as URL in en {
+                n += 1
+                if n % 500 == 0 {
+                    if ScanProgress.isCancelled { return [] }
+                    ScanProgress.report(folder: f.deletingLastPathComponent())
+                }
                 guard let v = try? f.resourceValues(forKeys: keys), v.isRegularFile == true,
                       v.isSymbolicLink != true, let size = v.fileSize, Int64(size) >= minSize else { continue }
                 if v.isUbiquitousItem == true && v.ubiquitousItemDownloadingStatus != .current { continue }
@@ -33,6 +39,8 @@ enum DuplicateScanner {
         // 2. Одинаковый размер → сравниваем хэш начала файла, потом всего файла.
         var out: [CleanItem] = []
         for (size, files) in bySize where files.count > 1 {
+            if ScanProgress.isCancelled { return [] }
+            ScanProgress.report(L("Сравниваю содержимое: {0}", files[0].lastPathComponent))
             let byHead = Dictionary(grouping: files) { hash($0, limit: 64 * 1024) ?? UUID().uuidString }
             for (_, sameHead) in byHead where sameHead.count > 1 {
                 let byFull = Dictionary(grouping: sameHead) { hash($0, limit: nil) ?? UUID().uuidString }
@@ -44,7 +52,7 @@ enum DuplicateScanner {
                             url: copy, title: copy.lastPathComponent, size: size,
                             category: L("Копии: {0}", original.lastPathComponent),
                             effect: L("Побайтно совпадает с {0}. Оригинал остаётся на месте.", FS.prettyPath(original)),
-                            risk: .safe, selected: true))
+                            risk: .safe, selected: true, recovery: .copyKept))
                     }
                 }
             }
@@ -104,7 +112,13 @@ enum ICloudScanner {
         guard let en = FS.fm.enumerator(at: root, includingPropertiesForKeys: Array(keys),
                                         options: [.skipsHiddenFiles], errorHandler: { _, _ in true }) else { return [] }
         var out: [CleanItem] = []
+        var n = 0
         for case let f as URL in en {
+            n += 1
+            if n % 300 == 0 {
+                if ScanProgress.isCancelled { break }
+                ScanProgress.report(folder: f.deletingLastPathComponent())
+            }
             guard let v = try? f.resourceValues(forKeys: keys) else { continue }
             let isPackage = v.isPackage == true
             if v.isDirectory == true && !isPackage { continue }
@@ -122,7 +136,7 @@ enum ICloudScanner {
                 url: f, title: f.lastPathComponent, size: size,
                 category: category(for: f, root: root),
                 effect: L("Не открывался {0} дн. Файл останется в iCloud и в Finder (со значком облака), а на Mac место освободится.", ago),
-                risk: .safe, selected: true))
+                risk: .safe, selected: true, recovery: .redownload))
         }
         return out
     }

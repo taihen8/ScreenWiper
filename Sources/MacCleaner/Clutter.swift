@@ -17,6 +17,7 @@ enum ClutterScanner {
         let installed = AppScanner.installedApps().map { norm($0.name) }.filter { $0.count >= 3 }
 
         // 1. Скриншоты и записи экрана
+        ScanProgress.report(L("Скриншоты и записи экрана"))
         for f in files(in: screenshotDirs(), depth: 1) where isScreenshot(f) {
             guard seen.insert(f.path).inserted else { continue }
             let days = age(f)
@@ -24,12 +25,13 @@ enum ClutterScanner {
                 url: f, title: f.lastPathComponent, size: FS.size(of: f),
                 category: L("Скриншоты и записи экрана"),
                 effect: L("Снимок от {0} ({1} дн. назад). Если нужен — сохрани отдельно, иначе можно удалять.", dateString(f), days),
-                risk: days > 14 ? .safe : .caution, selected: days > 14))
+                risk: days > 14 ? .safe : .caution, selected: days > 14, recovery: .gone))
         }
 
         let dl = [FS.home.appendingPathComponent("Downloads"), FS.home.appendingPathComponent("Desktop")]
 
         // 2. Установщики
+        ScanProgress.report(L("Установщики (.dmg / .pkg / .iso)"))
         for f in files(in: dl, depth: 1) where installerExt.contains(f.pathExtension.lowercased()) {
             guard seen.insert(f.path).inserted else { continue }
             let stem = norm(f.deletingPathExtension().lastPathComponent)
@@ -47,7 +49,7 @@ enum ClutterScanner {
             }
             out.append(CleanItem(url: f, title: f.lastPathComponent, size: FS.size(of: f),
                                  category: L("Установщики (.dmg / .pkg / .iso)"),
-                                 effect: effect, risk: risk, selected: selected))
+                                 effect: effect, risk: risk, selected: selected, recovery: .redownload))
         }
 
         // 3. Старые выгрузки и документы
@@ -62,7 +64,7 @@ enum ClutterScanner {
                 url: f, title: f.lastPathComponent, size: FS.size(of: f),
                 category: L("Старые выгрузки и документы"),
                 effect: L("{0} от {1} ({2} дн.). Убедись, что нужная копия есть в облаке или в рабочей системе.", keyword ? L("Выгрузка/отчёт") : L("Файл"), dateString(f), days),
-                risk: .review, selected: days > 90))
+                risk: .review, selected: days > 90, recovery: .gone))
         }
         return out
     }

@@ -15,6 +15,8 @@ struct CleanItem: Identifiable, Hashable {
     let effect: String
     let risk: Risk
     var selected: Bool
+    /// Что будет, если удалить. По умолчанию — самое осторожное: «не вернуть».
+    var recovery: Recovery = .gone
 }
 
 extension Array where Element == CleanItem {
@@ -58,7 +60,10 @@ enum FS {
         var total: Int64 = 0
         guard let en = fm.enumerator(at: url, includingPropertiesForKeys: keys, options: [],
                                      errorHandler: { _, _ in true }) else { return 0 }
+        var n = 0
         for case let f as URL in en {
+            n += 1
+            if n % 2000 == 0 && ScanProgress.isCancelled { break }
             if let v = try? f.resourceValues(forKeys: Set(keys)), v.isRegularFile == true {
                 total += Int64(v.totalFileAllocatedSize ?? 0)
             }

@@ -119,8 +119,11 @@ struct SettingsView: View {
 }
 
 enum Translations {
+    /// Все переводы: базовые и из LocalizationExtra.swift.
+    static let table: [String: [String]] = base.merging(extra) { old, _ in old }
+
     // ключ: [en, de, es, uk]
-    static let table: [String: [String]] = [
+    static let base: [String: [String]] = [
         "Мониторинг": ["Monitor", "Monitor", "Monitor", "Моніторинг"],
         "Мусор": ["Junk", "Datenmüll", "Basura", "Сміття"],
         "Скриншоты и загрузки": ["Screenshots & downloads", "Screenshots & Downloads", "Capturas y descargas", "Скриншоти й завантаження"],

@@ -12,16 +12,18 @@ enum JunkScanner {
         var out: [CleanItem] = []
 
         func add(_ url: URL, _ title: String, _ category: String, _ effect: String,
-                 _ risk: Risk, _ selected: Bool, min: Int64 = 1_000_000) {
-            guard FS.exists(url) else { return }
+                 _ risk: Risk, _ selected: Bool, min: Int64 = 1_000_000, _ recovery: Recovery = .rebuilds) {
+            guard !ScanProgress.isCancelled, FS.exists(url) else { return }
+            ScanProgress.report(folder: url)
             let s = FS.size(of: url)
             guard s >= min else { return }
             out.append(CleanItem(url: url, title: title, size: s, category: category,
-                                 effect: effect, risk: risk, selected: selected))
+                                 effect: effect, risk: risk, selected: selected, recovery: recovery))
         }
 
-        // 1. Кэши приложений и браузеров
-        for dir in FS.children(FS.lib("Caches")) {
+        // 1. Кэши приложений и браузеров (мессенджеры — в своём разделе)
+        let messengerCaches = Messengers.cacheFolderNames
+        for dir in FS.children(FS.lib("Caches")) where !messengerCaches.contains(dir.lastPathComponent.lowercased()) {
             let name = dir.lastPathComponent
             let lower = name.lowercased()
             if browserMarkers.contains(where: { lower.contains($0) }) {
@@ -43,7 +45,7 @@ enum JunkScanner {
         for dir in FS.children(FS.lib("Logs")) {
             add(dir, dir.lastPathComponent, L("Логи"),
                 L("Старые журналы работы приложений. Нужны только для разбора сбоев."),
-                .safe, true, min: 100_000)
+                .safe, true, min: 100_000, .rebuilds)
         }
 
         // 3. Разработка
@@ -51,31 +53,31 @@ enum JunkScanner {
         add(h.appendingPathComponent("Library/Developer/Xcode/DerivedData"), "Xcode DerivedData", L("Разработка"),
             L("Промежуточные файлы сборки. Следующая сборка проектов в Xcode будет дольше."), .safe, true)
         add(h.appendingPathComponent("Library/Developer/Xcode/iOS DeviceSupport"), "iOS DeviceSupport", L("Разработка"),
-            L("Символы отладки iPhone. Скачаются заново при подключении устройства."), .safe, true)
+            L("Символы отладки iPhone. Скачаются заново при подключении устройства."), .safe, true, .redownload)
         add(h.appendingPathComponent("Library/Developer/CoreSimulator/Caches"), L("Кэш симуляторов"), L("Разработка"),
             L("Кэш iOS-симуляторов, пересоздаётся автоматически."), .safe, true)
         add(h.appendingPathComponent("Library/Developer/Xcode/Archives"), "Xcode Archives", L("Разработка"),
-            L("Архивы сборок для App Store. Без них не получится разобрать старые крэш-репорты."), .review, false)
+            L("Архивы сборок для App Store. Без них не получится разобрать старые крэш-репорты."), .review, false, .gone)
         add(h.appendingPathComponent(".npm/_cacache"), "npm cache", L("Разработка"),
-            L("Кэш npm. Пакеты скачаются заново при следующей установке."), .safe, true)
+            L("Кэш npm. Пакеты скачаются заново при следующей установке."), .safe, true, .redownload)
         add(h.appendingPathComponent(".gradle/caches"), "Gradle caches", L("Разработка"),
-            L("Кэш Gradle. Зависимости скачаются заново при сборке."), .safe, true)
+            L("Кэш Gradle. Зависимости скачаются заново при сборке."), .safe, true, .redownload)
         add(FS.lib("pnpm/store"), "pnpm store", L("Разработка"),
-            L("Общее хранилище пакетов pnpm. Пакеты скачаются заново при следующей установке."), .safe, true)
+            L("Общее хранилище пакетов pnpm. Пакеты скачаются заново при следующей установке."), .safe, true, .redownload)
         add(h.appendingPathComponent(".yarn/berry/cache"), "Yarn cache", L("Разработка"),
-            L("Кэш Yarn. Пакеты скачаются заново при следующей установке."), .safe, true)
+            L("Кэш Yarn. Пакеты скачаются заново при следующей установке."), .safe, true, .redownload)
 
         // 3а. ИИ: локальные модели — большие, но скачивать их долго, поэтому ничего не отмечено
         let ai = L("ИИ-модели и редакторы кода")
         let modelEffect = L("Скачанные локальные модели ИИ. Если ими пользуешься, придётся скачать заново — это может занять часы.")
-        add(h.appendingPathComponent(".ollama/models"), L("Модели Ollama"), ai, modelEffect, .review, false)
-        add(h.appendingPathComponent(".lmstudio/models"), L("Модели LM Studio"), ai, modelEffect, .review, false)
-        add(h.appendingPathComponent(".cache/lm-studio/models"), L("Модели LM Studio"), ai, modelEffect, .review, false)
-        add(h.appendingPathComponent(".cache/huggingface"), L("Кэш Hugging Face"), ai, modelEffect, .review, false)
-        add(FS.lib("Application Support/DiffusionBee"), "DiffusionBee", ai, modelEffect, .review, false)
+        add(h.appendingPathComponent(".ollama/models"), L("Модели Ollama"), ai, modelEffect, .review, false, .redownload)
+        add(h.appendingPathComponent(".lmstudio/models"), L("Модели LM Studio"), ai, modelEffect, .review, false, .redownload)
+        add(h.appendingPathComponent(".cache/lm-studio/models"), L("Модели LM Studio"), ai, modelEffect, .review, false, .redownload)
+        add(h.appendingPathComponent(".cache/huggingface"), L("Кэш Hugging Face"), ai, modelEffect, .review, false, .redownload)
+        add(FS.lib("Application Support/DiffusionBee"), "DiffusionBee", ai, modelEffect, .review, false, .redownload)
 
         // 3б. Кэши редакторов кода и ИИ-приложений на Electron
-        let editors = ["Code", "Cursor", "Windsurf", "Claude", "ChatGPT", "Slack", "discord", "Notion"]
+        let editors = ["Code", "Cursor", "Windsurf", "Claude", "ChatGPT", "Notion"]
         let cacheDirs = ["Cache", "CachedData", "Code Cache", "GPUCache", "CachedExtensionVSIXs",
                          "Service Worker/CacheStorage", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache"]
         let runningNames = Set(NSWorkspace.shared.runningApplications.compactMap { $0.localizedName?.lowercased() })
@@ -96,13 +98,10 @@ enum JunkScanner {
         for dir in FS.children(h.appendingPathComponent(".cache")) where !["huggingface", "lm-studio"].contains(dir.lastPathComponent) {
             add(dir, "~/.cache/" + dir.lastPathComponent, L("Разработка"),
                 L("Кэш CLI-утилиты. Внимание: здесь могут лежать скачанные модели ИИ (huggingface и т.п.) — придётся качать заново."),
-                .caution, false)
+                .caution, false, .redownload)
         }
 
-        // 4. Резервные копии iOS
-        add(FS.lib("Application Support/MobileSync/Backup"), L("Бэкапы iPhone/iPad"), L("Резервные копии iOS"),
-            L("Локальные резервные копии устройств. Удаляй, только если есть копия в iCloud или она не нужна."),
-            .review, false)
+        // 4. Резервные копии iOS — в разделе «Системные данные», по одной на устройство
 
         // 5. Временные файлы старше 3 дней
         let cutoff = Date().addingTimeInterval(-3 * 86_400)
@@ -110,7 +109,7 @@ enum JunkScanner {
             if let d = FS.modified(f), d < cutoff {
                 add(f, f.lastPathComponent, L("Временные файлы"),
                     L("Временные файлы старше 3 дней. Обычно не нужны, но запущенная программа может их использовать."),
-                    .caution, false, min: 1_000_000)
+                    .caution, false, min: 1_000_000, .gone)
             }
         }
 
@@ -122,7 +121,7 @@ enum JunkScanner {
             if installed.contains(where: { id == $0 || id.hasPrefix($0 + ".") }) { continue }
             add(dir, dir.lastPathComponent, L("Хвосты удалённых приложений"),
                 L("Данные приложения, которого нет в /Applications. Если оно стоит в другом месте или ты его переустановишь — данные пропадут."),
-                .review, false)
+                .review, false, .gone)
         }
 
         return out
@@ -145,6 +144,8 @@ enum DevScanner {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .isPackageKey]
         let kids = (try? FS.fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys, options: [])) ?? []
         let siblings = Set(kids.map(\.lastPathComponent))
+        if ScanProgress.isCancelled { return }
+        ScanProgress.report(folder: dir)
         for k in kids {
             guard let v = try? k.resourceValues(forKeys: Set(keys)),
                   v.isDirectory == true, v.isSymbolicLink != true, v.isPackage != true else { continue }
@@ -192,7 +193,8 @@ enum DevScanner {
             category: L("Артефакты проектов"),
             effect: L("Проект не трогали {0} дн. Удалятся зависимости/сборка, код не затрагивается. Восстановить: {1}.", days, restore),
             risk: .safe,
-            selected: days > 30)
+            selected: days > 30,
+            recovery: .redownload)
     }
 }
 
@@ -213,7 +215,7 @@ enum LargeFilesScanner {
             out.append(CleanItem(url: f, title: f.lastPathComponent, size: s,
                                  category: L("Старые загрузки (90+ дней)"),
                                  effect: L("Файл уйдёт в Корзину. Проверь, что это не единственная копия документа."),
-                                 risk: .review, selected: false))
+                                 risk: .review, selected: false, recovery: .gone))
         }
 
         let keys: [URLResourceKey] = [.fileSizeKey, .isRegularFileKey]
@@ -221,14 +223,20 @@ enum LargeFilesScanner {
         guard let en = FS.fm.enumerator(at: FS.home, includingPropertiesForKeys: keys,
                                         options: [.skipsHiddenFiles, .skipsPackageDescendants],
                                         errorHandler: { _, _ in true }) else { return out }
+        var n = 0
         for case let f as URL in en {
+            n += 1
+            if n % 500 == 0 {
+                if ScanProgress.isCancelled { break }
+                ScanProgress.report(folder: f.deletingLastPathComponent())
+            }
             if f.path == libPath { en.skipDescendants(); continue }
             guard let v = try? f.resourceValues(forKeys: Set(keys)), v.isRegularFile == true,
                   let size = v.fileSize, size >= 1_000_000_000, !seen.contains(f.path) else { continue }
             out.append(CleanItem(url: f, title: f.lastPathComponent, size: Int64(size),
                                  category: L("Большие файлы (> 1 ГБ)"),
                                  effect: L("Крупный файл ({0}). Удаляй, только если он точно не нужен.", FS.prettyPath(f.deletingLastPathComponent())),
-                                 risk: .review, selected: false))
+                                 risk: .review, selected: false, recovery: .gone))
         }
         return out
     }
@@ -251,7 +259,8 @@ enum StartupScanner {
             return CleanItem(url: u, title: u.deletingPathExtension().lastPathComponent,
                              size: FS.size(of: u),
                              category: missing ? L("Битые агенты автозагрузки") : L("Агенты автозагрузки"),
-                             effect: effect, risk: missing ? .safe : .caution, selected: missing)
+                             effect: effect, risk: missing ? .safe : .caution, selected: missing,
+                             recovery: missing ? .rebuilds : .gone)
         }
     }
 }
