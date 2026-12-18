@@ -83,8 +83,14 @@ enum WhatsNew {
         return FS.exists(support.appendingPathComponent("history.json"))
     }
 
-    /// Вызывается при запуске: возвращает версии для показа и запоминает текущую.
-    static func checkOnLaunch() -> [Release] {
+    /// Что показать при этом запуске. Считается один раз за запуск: окно приложения может
+    /// создаваться несколько раз, и повторная проверка не должна «съесть» результат первой.
+    static let atLaunch: [Release] = checkOnLaunch()
+    /// Чтобы второе окно не показало то же самое ещё раз.
+    static var shownThisLaunch = false
+
+    /// Возвращает версии для показа и запоминает текущую как просмотренную.
+    private static func checkOnLaunch() -> [Release] {
         guard let current = appVersion else { return [] }   // запуск без .app (swift run) — молчим
         let d = UserDefaults.standard
         let result = pending(lastSeen: d.string(forKey: lastSeenKey), current: current, existingUser: isExistingUser)

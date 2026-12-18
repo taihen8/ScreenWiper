@@ -176,7 +176,15 @@ struct ContentView: View {
             }
         }
         .onChange(of: theme) { t in (AppTheme(rawValue: t) ?? .system).apply() }
-        .task { whatsNew = WhatsNew.checkOnLaunch() }
+        .task {
+            // Показываем, когда окно уже на экране: лист, открытый в момент запуска, macOS может не показать.
+            let pending = WhatsNew.atLaunch
+            guard !pending.isEmpty, !WhatsNew.shownThisLaunch else { return }
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            if Task.isCancelled || WhatsNew.shownThisLaunch { return }   // окно пересоздали — покажет новое
+            WhatsNew.shownThisLaunch = true
+            whatsNew = pending
+        }
         .sheet(isPresented: Binding(get: { !whatsNew.isEmpty }, set: { if !$0 { whatsNew = [] } })) {
             WhatsNewSheet(releases: whatsNew)
         }
