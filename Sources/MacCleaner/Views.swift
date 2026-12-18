@@ -61,6 +61,7 @@ struct ContentView: View {
     @StateObject private var icloud = ScanModel(source: "iCloud Drive", action: .evict, scanner: ICloudScanner.scan)
     @StateObject private var startup = ScanModel(source: L("Автозагрузка"), scanner: StartupScanner.scan)
     @StateObject private var wiper = DesktopWiperModel()
+    @StateObject private var fullCheck = FullCheckModel()
     @StateObject private var rareApps = RareAppsModel()
     @AppStorage("appLanguage") private var language = AppLanguage.system.rawValue
     @AppStorage("appTheme") private var theme = AppTheme.system.rawValue
@@ -72,7 +73,7 @@ struct ContentView: View {
             Rectangle().fill(Theme.hair).frame(width: 0.5)
             VStack(spacing: 0) {
                 switch pane {
-                case .monitor: MonitorView()
+                case .monitor: MonitorView(check: fullCheck)
                 case .junk:
                     CleanListView(model: junk, title: L("Мусор"),
                                   subtitle: L("Кэши, логи, кэши разработки, временные файлы и хвосты удалённых приложений."))
@@ -116,7 +117,17 @@ struct ContentView: View {
         .ignoresSafeArea()
         .tint(Theme.red)
         .id(language)   // смена языка — перерисовать весь интерфейс
-        .onAppear { (AppTheme(rawValue: theme) ?? .system).apply() }
+        .onAppear {
+            (AppTheme(rawValue: theme) ?? .system).apply()
+            if fullCheck.sections.isEmpty {
+                fullCheck.sections = [
+                    .init(pane: .junk, model: junk), .init(pane: .systemData, model: systemData),
+                    .init(pane: .messengers, model: messengers), .init(pane: .clutter, model: clutter),
+                    .init(pane: .dev, model: dev), .init(pane: .duplicates, model: duplicates),
+                    .init(pane: .icloud, model: icloud),
+                ]
+            }
+        }
         .onChange(of: theme) { t in (AppTheme(rawValue: t) ?? .system).apply() }
         .onReceive(NotificationCenter.default.publisher(for: .screenWiperNavigate)) { note in
             if let raw = note.object as? String, let p = Pane(rawValue: raw) { pane = p }
@@ -582,6 +593,7 @@ struct UninstallerView: View {
 
 struct MonitorView: View {
     @EnvironmentObject var monitor: SystemMonitor
+    @ObservedObject var check: FullCheckModel
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -596,7 +608,8 @@ struct MonitorView: View {
                     .offset(y: g.size.height * 0.45)
             }
 
-            VStack(alignment: .leading, spacing: 34) {
+            ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L("Мониторинг")).font(Theme.title(30)).foregroundStyle(Theme.ink)
                     Rectangle().fill(Theme.red).frame(width: 28, height: 1)
@@ -608,9 +621,13 @@ struct MonitorView: View {
                 Meter(title: L("ДИСК"), big: formatBytes(monitor.diskFree),
                       detail: L("свободно из {0}", formatBytes(monitor.diskTotal)),
                       value: monitor.diskFraction)
+                FullCheckPanel(check: check, combined: check.combined)
             }
             .padding(.horizontal, 32)
             .padding(.top, 40)
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }

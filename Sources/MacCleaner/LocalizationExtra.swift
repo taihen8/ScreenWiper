@@ -105,5 +105,16 @@ extension Translations {
         "Не удалось: {0}": ["Failed: {0}", "Fehlgeschlagen: {0}", "Error: {0}", "Не вдалося: {0}"],
         " Похоже, этой папкой пользуется и другое установленное приложение.": [" Another installed app seems to use this folder too.", " Diesen Ordner nutzt offenbar auch eine andere installierte App.", " Parece que otra app instalada también usa esta carpeta.", " Схоже, цією папкою користується й інший встановлений застосунок."],
         " Совпадение только по имени — проверь, что это от этого приложения.": [" Matched by name only — check that it belongs to this app.", " Nur über den Namen erkannt — prüfe, ob es zu dieser App gehört.", " Coincide solo por el nombre: comprueba que sea de esta app.", " Збіг лише за назвою — перевір, що це від цього застосунку."],
+        // Общая проверка
+        "БЕЗОПАСНО УБРАТЬ СЕЙЧАС": ["SAFE TO REMOVE NOW", "JETZT SICHER ENTFERNBAR", "SE PUEDE QUITAR YA", "БЕЗПЕЧНО ПРИБРАТИ ЗАРАЗ"],
+        "Мусор, системные данные, мессенджеры, загрузки, проекты, дубликаты и iCloud за один раз.": ["Junk, system data, messengers, downloads, projects, duplicates and iCloud in one go.", "Datenmüll, Systemdaten, Messenger, Downloads, Projekte, Duplikate und iCloud in einem Durchgang.", "Basura, datos del sistema, mensajería, descargas, proyectos, duplicados e iCloud de una vez.", "Сміття, системні дані, месенджери, завантаження, проєкти, дублікати та iCloud за один раз."],
+        "Общая проверка": ["Full check", "Komplettprüfung", "Revisión completa", "Загальна перевірка"],
+        "Очистить безопасное…": ["Clean safe items…", "Sicheres entfernen…", "Limpiar lo seguro…", "Очистити безпечне…"],
+        "Проверить всё": ["Check everything", "Alles prüfen", "Revisar todo", "Перевірити все"],
+        "Проверить всё ещё раз": ["Check everything again", "Alles erneut prüfen", "Revisar todo de nuevo", "Перевірити все ще раз"],
+        "Проверяю: {0}": ["Checking: {0}", "Prüfe: {0}", "Revisando: {0}", "Перевіряю: {0}"],
+        "Только отмеченное и помеченное «Безопасно»: кэши, логи, лишние копии, то, что можно скачать снова. Остальное разбери в разделах.": ["Only items that are checked and marked Safe: caches, logs, extra copies, things you can download again. Review the rest in each section.", "Nur Ausgewähltes mit „Sicher“: Caches, Protokolle, überzählige Kopien, erneut Ladbares. Den Rest prüfst du in den Bereichen.", "Solo lo marcado y etiquetado «Seguro»: cachés, registros, copias sobrantes, lo que se puede volver a descargar. El resto, revísalo en cada sección.", "Лише позначене й помічене «Безпечно»: кеші, логи, зайві копії, те, що можна завантажити знову. Решту розбери в розділах."],
+        "отмечено {0} из {1}": ["{0} of {1} checked", "{0} von {1} ausgewählt", "{0} de {1} marcado", "позначено {0} з {1}"],
+        "сканирую…": ["scanning…", "scanne…", "analizando…", "сканую…"],
     ]
 }

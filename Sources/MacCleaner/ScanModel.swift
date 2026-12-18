@@ -35,6 +35,9 @@ final class ScanModel: ObservableObject {
     /// Не отмечать заранее то, что нельзя вернуть. Выключено в Деинсталляторе: там пользователь сам выбрал приложение.
     let deselectPermanent: Bool
     private var running: ScanProgress?
+    private var completion: (() -> Void)?
+    /// Вызывается после очистки со списком того, что удалось убрать (для общей проверки).
+    var onFinished: (([CleanItem]) -> Void)?
 
     init(source: String = "", action: CleanAction = .trash, deselectPermanent: Bool = true,
          scanner: @escaping () -> [CleanItem]) {
@@ -63,8 +66,11 @@ final class ScanModel: ObservableObject {
         }
     }
 
-    func scan() {
+    /// completion вызывается на главном потоке, когда сканирование закончилось или его отменили.
+    func scan(completion: (() -> Void)? = nil) {
         running?.cancelled = true
+        finishScan()
+        self.completion = completion
         isBusy = true
         isScanning = true
         status = nil
@@ -92,6 +98,7 @@ final class ScanModel: ObservableObject {
                 self.isBusy = false
                 self.isScanning = false
                 self.hasScanned = true
+                self.finishScan()
             }
         }
     }
@@ -104,6 +111,13 @@ final class ScanModel: ObservableObject {
         isBusy = false
         isScanning = false
         status = L("Сканирование отменено.")
+        finishScan()
+    }
+
+    private func finishScan() {
+        let c = completion
+        completion = nil
+        c?()
     }
 
     /// Исключить из всех списков навсегда (до удаления из Настроек).
@@ -171,6 +185,7 @@ final class ScanModel: ObservableObject {
         result = CleanResult(action: action, count: done.count, size: done.totalSize, byCategory: groups,
                              failed: failed, permanentCount: done.filter { $0.recovery == .gone }.count)
         status = nil
+        onFinished?(done)
     }
 }
 
