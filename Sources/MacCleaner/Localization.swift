@@ -109,6 +109,15 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
             Rectangle().fill(Theme.hair).frame(height: 0.5)
             ExclusionsEditor()
+            Rectangle().fill(Theme.hair).frame(height: 0.5)
+            HStack {
+                Text(WhatsNew.appVersion.map { "ScreenWiper \($0)" } ?? "ScreenWiper")
+                    .foregroundStyle(Theme.muted)
+                Spacer()
+                Button(L("Что нового")) {
+                    NotificationCenter.default.post(name: .screenWiperShowWhatsNew, object: nil)
+                }
+            }
         }
         .font(Theme.label(12))
         .padding(20)

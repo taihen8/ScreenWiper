@@ -150,3 +150,36 @@ import Foundation
         #expect(Set(check.safeItems.map(\.title)) == ["cache", "copy"])
     }
 }
+
+@Suite struct WhatsNewTests {
+    @Test func versionsCompareByNumber() {
+        #expect(WhatsNew.compare("1.10.0", "1.9.0") == .orderedDescending)
+        #expect(WhatsNew.compare("1.2", "1.2.0") == .orderedSame)
+        #expect(WhatsNew.compare("1.1.0", "1.2.0") == .orderedAscending)
+    }
+
+    @Test func newUserSeesNothing() {
+        #expect(WhatsNew.pending(lastSeen: nil, current: "1.3.0", existingUser: false).isEmpty)
+    }
+
+    @Test func updatedUserSeesNewerReleasesOnly() {
+        let fromOld = WhatsNew.pending(lastSeen: nil, current: "1.3.0", existingUser: true)
+        #expect(fromOld.map(\.version).contains("1.2.0"))
+        #expect(WhatsNew.pending(lastSeen: "1.2.0", current: "1.2.0", existingUser: true).isEmpty)
+        #expect(WhatsNew.pending(lastSeen: "1.2.0", current: "1.3.0", existingUser: true).allSatisfy {
+            WhatsNew.compare($0.version, "1.2.0") == .orderedDescending })
+    }
+
+    @Test func futureNotesAreHidden() {
+        #expect(WhatsNew.pending(lastSeen: "1.0.0", current: "1.1.0", existingUser: true).isEmpty)
+    }
+
+    @Test func everyTextIsTranslated() {
+        for r in WhatsNew.releases {
+            for i in r.items {
+                #expect(Translations.table[i.title]?.count == 4, "\(i.title)")
+                #expect(Translations.table[i.text]?.count == 4, "\(i.text)")
+            }
+        }
+    }
+}

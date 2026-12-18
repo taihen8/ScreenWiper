@@ -90,6 +90,7 @@ Resources/               иконка приложения
 Sources/MacCleaner/      исходники SwiftUI
 Tests/ScreenWiperTests/  тесты защиты от лишнего удаления
 test.sh                  запускает тесты (работает и с одними Command Line Tools)
+CHANGELOG.md             что нового в каждой версии; tools/release_notes.sh 1.2.0 печатает текст для релиза
 ```
 
 ## Лицензия
