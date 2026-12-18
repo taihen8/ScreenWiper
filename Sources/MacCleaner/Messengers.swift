@@ -21,7 +21,6 @@ enum Messengers {
 
     static func scan() -> [CleanItem] {
         var out: [CleanItem] = []
-        let h = FS.home
 
         func running(_ ids: [String]) -> Bool {
             ids.contains { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
