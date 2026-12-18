@@ -105,6 +105,38 @@ enum DesktopSorter {
         return map
     }
 
+    /// Ставит папки сортировщика ровной колонкой в правый верхний угол рабочего стола
+    /// (в порядке folderOrder). Не сработает, если в Finder включено «Упорядочить по…».
+    static func arrangeFolders(_ names: [String]) {
+        let ordered = folderOrder.filter { names.contains($0) && FS.exists(desktop.appendingPathComponent($0)) }
+        guard !ordered.isEmpty else { return }
+        let list = ordered.map { "\"\($0)\"" }.joined(separator: ", ")
+        let src = """
+        tell application "Finder"
+            set b to bounds of window of desktop
+            set w to item 3 of b
+            set sz to 64
+            set ts to 12
+            try
+                set sz to icon size of icon view options of window of desktop
+                set ts to text size of icon view options of window of desktop
+            end try
+            set stepY to sz + ts * 2 + 30
+            set stepX to sz + 60
+            set x to w - (stepX div 2) - 10
+            set y to (sz div 2) + 20
+            repeat with n in {\(list)}
+                try
+                    set desktop position of folder (n as text) of desktop to {x, y}
+                    set y to y + stepY
+                end try
+            end repeat
+        end tell
+        """
+        var err: NSDictionary?
+        NSAppleScript(source: src)?.executeAndReturnError(&err)
+    }
+
     static func scan(positions: [String: CGPoint]?, leftLimit: CGFloat) -> [DesktopFile] {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey, .isAliasFileKey, .isHiddenKey]
         let kids = (try? FS.fm.contentsOfDirectory(at: desktop, includingPropertiesForKeys: keys,
@@ -246,8 +278,15 @@ final class DesktopWiperModel: ObservableObject {
                                                          moves: (prev?.moves ?? []) + moves,
                                                          createdFolders: (prev?.createdFolders ?? []) + created)
             if log != nil { DesktopSorter.saveUndo(log) }
+            let usedFolders = Array(Set(targets.map(\.folder)))
             DispatchQueue.main.async {
                 if let log { self.undo = log }
+                // Даём Finder заметить новые папки, потом ставим их колонкой справа сверху.
+                if !moves.isEmpty {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        DesktopSorter.arrangeFolders(usedFolders)
+                    }
+                }
                 let moved = Set(moves.map(\.from))
                 self.files.removeAll { moved.contains($0.url.path) }
                 self.isBusy = false
