@@ -5,9 +5,15 @@
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-18
+
 ### Добавлено
-- Окно «Что нового» после обновления: коротко о главном в новой версии. Его можно открыть снова в Настройках.
+- Окно **«Что нового»** после обновления: коротко о главном в новой версии. Его можно открыть снова в Настройках, там же видна версия приложения.
 - `CHANGELOG.md` и `tools/release_notes.sh`, который берёт отсюда текст для описания релиза.
+
+### Изменено
+- **Лицензия**: начиная с 1.3.0 код ScreenWiper распространяется под [FSL-1.1-MIT](https://github.com/taihen8/ScreenWiper/blob/main/LICENSE) (Functional Source License, MIT Future License). Код по-прежнему открыт на GitHub, приложение бесплатное, им можно пользоваться и менять под себя. Запрещено только делать на его основе конкурирующий коммерческий продукт. Через 2 года каждая версия автоматически становится MIT. Версии 1.0.0–1.2.0 остаются под [MIT](https://github.com/taihen8/ScreenWiper/blob/main/LICENSE-MIT).
+- Сторонние авторы подписывают [CLA](https://github.com/taihen8/ScreenWiper/blob/main/CLA.md) в своём первом pull request, подробности в [CONTRIBUTING.md](https://github.com/taihen8/ScreenWiper/blob/main/CONTRIBUTING.md).
 
 ## [1.2.0] — 2026-12-18
 
@@ -48,7 +54,8 @@
 - Языки: English, Deutsch, Español, Українська, Русский (по умолчанию язык системы, иначе English).
 - Светлая и тёмная тема.
 
-[Unreleased]: https://github.com/taihen8/ScreenWiper/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/taihen8/ScreenWiper/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/taihen8/ScreenWiper/releases/tag/v1.3.0
 [1.2.0]: https://github.com/taihen8/ScreenWiper/releases/tag/v1.2.0
 [1.1.0]: https://github.com/taihen8/ScreenWiper/releases/tag/v1.1.0
 [1.0.0]: https://github.com/taihen8/ScreenWiper/releases/tag/v1.0.0
