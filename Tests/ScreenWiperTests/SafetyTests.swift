@@ -126,3 +126,27 @@ import Foundation
         #expect(hit3?.entry.url.path == "/a/x")
     }
 }
+
+/// «Очистить безопасное» берёт только отмеченное, «Безопасно» и восстанавливаемое; iCloud не трогает.
+@Suite struct FullCheckTests {
+    func item(_ name: String, risk: Risk, selected: Bool, recovery: Recovery) -> CleanItem {
+        CleanItem(url: URL(fileURLWithPath: "/tmp/sw-test/" + name), title: name, size: 10, category: "c",
+                  effect: "e", risk: risk, selected: selected, recovery: recovery)
+    }
+
+    @Test func testSafeItemsFilter() {
+        let junk = ScanModel(source: "junk", scanner: { [] })
+        junk.items = [
+            item("cache", risk: .safe, selected: true, recovery: .rebuilds),
+            item("unchecked", risk: .safe, selected: false, recovery: .rebuilds),
+            item("caution", risk: .caution, selected: true, recovery: .rebuilds),
+            item("unique", risk: .safe, selected: true, recovery: .gone),
+            item("copy", risk: .safe, selected: true, recovery: .copyKept),
+        ]
+        let icloud = ScanModel(source: "icloud", action: .evict, scanner: { [] })
+        icloud.items = [item("cloud", risk: .safe, selected: true, recovery: .redownload)]
+        let check = FullCheckModel()
+        check.sections = [.init(pane: .junk, model: junk), .init(pane: .icloud, model: icloud)]
+        #expect(Set(check.safeItems.map(\.title)) == ["cache", "copy"])
+    }
+}
