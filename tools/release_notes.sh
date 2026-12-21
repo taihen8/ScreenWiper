@@ -16,7 +16,23 @@ if [ -z "$BODY" ]; then
 fi
 printf '%s\n\n' "$BODY"
 cat <<'TXT'
-**Установка:** скачай `ScreenWiper.dmg`, открой и перетащи ScreenWiper в «Программы». Сборка не нотаризована Apple, поэтому при первом запуске: правый клик → «Открыть» → «Открыть».
+**Установка:** скачай `ScreenWiper.dmg`, открой и перетащи ScreenWiper в «Программы».
+
+**Первый запуск.** ScreenWiper пока не подписан платным сертификатом Apple, поэтому macOS покажет предупреждение. Это нормально, разрешить запуск нужно один раз:
+1. Открой ScreenWiper. В окне с предупреждением нажми **«Готово»**.
+2. Открой **Системные настройки → Конфиденциальность и безопасность**.
+3. Пролистай вниз до строки про ScreenWiper и нажми **«Всё равно открыть»**.
+4. Введи пароль от Mac (или используй Touch ID) и подтверди запуск.
+
+<details>
+<summary>First launch (English)</summary>
+
+ScreenWiper isn't signed with a paid Apple certificate yet, so macOS shows a warning the first time. That's expected, and you only need to allow it once:
+1. Open ScreenWiper. In the warning window, click **Done**.
+2. Open **System Settings → Privacy & Security**.
+3. Scroll down to the line about ScreenWiper and click **Open Anyway**.
+4. Enter your Mac password (or use Touch ID) and confirm.
+</details>
 
 Все изменения: [CHANGELOG.md](https://github.com/taihen8/ScreenWiper/blob/main/CHANGELOG.md)
 TXT
