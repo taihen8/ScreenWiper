@@ -2,15 +2,34 @@ import Foundation
 import Combine
 import Darwin
 
+/// Место на диске. Отдельно от процессора и памяти: Главная следит только за ним и не перерисовывается каждые 2 секунды.
+final class DiskMonitor: ObservableObject {
+    @Published fileprivate(set) var free: Int64 = 0
+    @Published fileprivate(set) var total: Int64 = 0
+
+    fileprivate func refresh() {
+        let keys: Set<URLResourceKey> = [.volumeAvailableCapacityForImportantUsageKey, .volumeTotalCapacityKey]
+        guard let v = try? URL(fileURLWithPath: "/").resourceValues(forKeys: keys) else { return }
+        // Точнее 10 МБ на экране не видно, а каждое изменение запускает анимацию кольца.
+        let step: Int64 = 10_000_000
+        let newFree = (v.volumeAvailableCapacityForImportantUsage ?? 0) / step * step
+        let newTotal = Int64(v.volumeTotalCapacity ?? 0)
+        if newFree != free { free = newFree }
+        if newTotal != total { total = newTotal }
+    }
+}
+
 final class SystemMonitor: ObservableObject {
+    static let shared = SystemMonitor()
+    let disk = DiskMonitor()
+
     @Published var cpu: Double = 0
     @Published var memUsed: UInt64 = 0
     @Published var memTotal: UInt64 = ProcessInfo.processInfo.physicalMemory
-    @Published var diskFree: Int64 = 0
-    @Published var diskTotal: Int64 = 0
 
     private var prev: (UInt32, UInt32, UInt32, UInt32)?
     private var cancellable: AnyCancellable?
+    private var ticks = 0
 
     init() {
         tick()
@@ -20,17 +39,16 @@ final class SystemMonitor: ObservableObject {
     }
 
     var memFraction: Double { memTotal == 0 ? 0 : Double(memUsed) / Double(memTotal) }
-    var diskFraction: Double { diskTotal == 0 ? 0 : Double(diskTotal - diskFree) / Double(diskTotal) }
-    var menuTitle: String { "CPU \(Int(cpu * 100))% · RAM \(Int(memFraction * 100))%" }
+    var menuTitle: String { "CPU \(Int((cpu * 100).rounded()))% · RAM \(Int(memFraction * 100))%" }
 
     private func tick() {
-        cpu = readCPU()
-        memUsed = readMemory()
-        let keys: Set<URLResourceKey> = [.volumeAvailableCapacityForImportantUsageKey, .volumeTotalCapacityKey]
-        if let v = try? URL(fileURLWithPath: "/").resourceValues(forKeys: keys) {
-            diskFree = v.volumeAvailableCapacityForImportantUsage ?? 0
-            diskTotal = Int64(v.volumeTotalCapacity ?? 0)
-        }
+        // Публикуем только то, что изменится на экране: целые проценты и сотые доли гигабайта.
+        let newCPU = (readCPU() * 100).rounded() / 100
+        if newCPU != cpu { cpu = newCPU }
+        let newMem = readMemory() / 10_000_000 * 10_000_000
+        if newMem != memUsed { memUsed = newMem }
+        if ticks % 15 == 0 { disk.refresh() }   // диск — раз в 30 секунд
+        ticks += 1
     }
 
     private func readCPU() -> Double {

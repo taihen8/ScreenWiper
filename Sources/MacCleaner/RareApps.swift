@@ -275,107 +275,89 @@ struct RareAppsView: View {
         VStack(spacing: 0) {
             ScreenHeader(title: L("Редкие приложения"),
                          subtitle: L("Приложения, которые не открывались больше месяца, раскладываются по папкам в «Программах» (Games, Productivity…) — только после твоего подтверждения, недостающие папки создаются. Те, что не открывались больше 6 месяцев, предлагаю удалить.")) {
-                Button(model.hasScanned ? L("Обновить") : L("Найти")) { model.scan() }
-                    .buttonStyle(InkButton(kind: model.hasScanned ? .outline : .primary))
-                    .keyboardShortcut("r")
-                    .disabled(model.isBusy)
+                if model.hasScanned && !model.apps.isEmpty {
+                    Button { model.scan() } label: { Label(L("Проверить ещё раз"), systemImage: "arrow.clockwise") }
+                        .buttonStyle(InkButton(kind: .outline))
+                        .keyboardShortcut("r")
+                        .disabled(model.isBusy)
+                }
             }
 
-            if let s = model.status {
-                Text(s)
-                    .font(Theme.label(12))
-                    .foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 12)
-                    .overlay(alignment: .leading) { Capsule().fill(Theme.accent).frame(width: 3) }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 12)
-            }
+            if let s = model.status { StatusNote(text: s) }
 
             if model.isBusy {
                 BusyView(text: L("Смотрю, что давно не открывалось…"))
             } else if !model.hasScanned {
-                EmptyState(text: L("Нажми — покажу план, ничего не двигая"), icon: "square.grid.2x2", button: L("Найти")) { model.scan() }
+                EmptyState(text: L("Сначала покажу план, ничего не двигая"), icon: "square.grid.2x2", button: L("Проверить")) { model.scan() }
             } else if model.apps.isEmpty {
-                EmptyState(text: L("Все приложения открывались за последний месяц"), icon: "checkmark.seal", button: L("Обновить")) { model.scan() }
+                EmptyState(text: L("Все приложения открывались за последний месяц"), icon: "checkmark.seal", button: L("Проверить ещё раз")) { model.scan() }
             } else {
-                List {
+                CardScroll {
                     let stale = model.stale
                     if !stale.isEmpty {
-                        Section {
+                        GroupCard(title: L("Не открывались больше 6 месяцев — удалить?"), detail: "\(stale.count)") {
                             ForEach(stale) { a in
+                                RowLine()
                                 HStack(spacing: 12) {
                                     Image(nsImage: NSWorkspace.shared.icon(forFile: a.url.path))
-                                        .resizable().frame(width: 20, height: 20)
+                                        .resizable().frame(width: 24, height: 24)
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(a.name).font(.system(size: 13)).foregroundStyle(Theme.ink)
-                                        Text(a.usedText).font(Theme.label(11)).foregroundStyle(Theme.muted)
+                                        Text(a.name).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Theme.ink)
+                                        Text(a.usedText).font(Theme.label(11.5)).foregroundStyle(Theme.muted)
                                     }
                                     Spacer()
                                     Button(L("Удалить…")) { toDelete = a }
                                         .buttonStyle(InkButton(kind: .danger))
                                 }
-                                .padding(.vertical, 3)
-                                .listRowSeparatorTint(Theme.hair)
-                                .listRowBackground(Theme.paper)
+                                .padding(.vertical, 8)
+                                .contentShape(Rectangle())
                                 .contextMenu { Button(L("Показать в Finder")) { revealInFinder(a.url) } }
                             }
-                        } header: {
-                            sectionHeader(L("Не открывались больше 6 месяцев — удалить?"), stale.count)
                         }
                     }
 
                     ForEach(model.folders, id: \.self) { folder in
                         let idx = model.indices(in: folder)
-                        Section {
+                        GroupCard(title: L("Программы / {0}", folder), detail: "\(idx.count)") {
                             ForEach(idx, id: \.self) { i in
+                                RowLine()
                                 Toggle(isOn: $model.apps[i].selected) {
                                     HStack(spacing: 10) {
                                         Image(nsImage: NSWorkspace.shared.icon(forFile: model.apps[i].url.path))
-                                            .resizable().frame(width: 18, height: 18)
-                                        Text(model.apps[i].name).font(.system(size: 13)).foregroundStyle(Theme.ink)
+                                            .resizable().frame(width: 20, height: 20)
+                                        Text(model.apps[i].name).font(Theme.label(13)).foregroundStyle(Theme.ink)
                                         Spacer()
-                                        Text(model.apps[i].usedText).font(Theme.label(11)).foregroundStyle(Theme.muted)
+                                        Text(model.apps[i].usedText).font(Theme.label(11.5)).foregroundStyle(Theme.muted)
                                     }
-                                    .padding(.vertical, 2)
+                                    .padding(.vertical, 8)
                                 }
                                 .toggleStyle(InkCheckbox())
-                                .listRowSeparatorTint(Theme.hair)
-                                .listRowBackground(Theme.paper)
                             }
-                        } header: {
-                            sectionHeader(L("Программы / {0}", folder), idx.count)
                         }
                     }
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .background(Theme.paper)
             }
 
             let moving = model.toMove
-            HStack(alignment: .center, spacing: 12) {
-                if model.hasScanned {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("ПЕРЕМЕСТИТСЯ · {0} ПАПОК", Set(moving.map(\.folder)).count))
-                            .font(.system(size: 10, weight: .medium)).tracking(1.2).foregroundStyle(Theme.muted)
-                        Text(L("{0} приложений", moving.count)).font(Theme.title(24)).foregroundStyle(Theme.ink)
+            if model.undo != nil || (model.hasScanned && !model.apps.isEmpty) {
+                BottomBar {
+                    if model.hasScanned {
+                        BarTotal(caption: L("ПЕРЕМЕСТИТСЯ · {0} ПАПОК", Set(moving.map(\.folder)).count),
+                                 value: L("{0} приложений", moving.count))
+                    }
+                    Spacer()
+                    if model.undo != nil {
+                        Button(L("Вернуть как было")) { model.revert() }
+                            .buttonStyle(InkButton(kind: .outline))
+                            .disabled(model.isBusy)
+                    }
+                    if model.hasScanned {
+                        Button(L("Разложить по папкам…")) { confirmSort = true }
+                            .buttonStyle(InkButton(kind: .primary, large: true))
+                            .disabled(model.isBusy || moving.isEmpty)
                     }
                 }
-                Spacer()
-                if model.undo != nil {
-                    Button(L("Вернуть как было")) { model.revert() }
-                        .buttonStyle(InkButton(kind: .outline))
-                        .disabled(model.isBusy)
-                }
-                Button(L("Разложить по папкам…")) { confirmSort = true }
-                    .buttonStyle(InkButton(kind: .primary))
-                    .disabled(model.isBusy || moving.isEmpty)
             }
-            .padding(.horizontal, 32)
-            .padding(.vertical, 14)
-            .overlay(alignment: .top) { Rectangle().fill(Theme.hair).frame(height: 0.5) }
         }
         .confirmationDialog(L("Разложить {0} приложений по папкам в «Программах»?", model.toMove.count),
                             isPresented: $confirmSort) {
@@ -394,14 +376,5 @@ struct RareAppsView: View {
         } message: {
             Text(L("{0}. Приложение уйдёт в Корзину, его можно будет вернуть. Данные и настройки в ~/Library останутся — их можно убрать в «Деинсталляторе».", toDelete?.usedText ?? ""))
         }
-    }
-
-    private func sectionHeader(_ title: String, _ count: Int) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(title).font(.system(size: 15, weight: .regular, design: .serif)).foregroundStyle(Theme.ink)
-            Text("\(count)").font(Theme.label(11)).foregroundStyle(Theme.muted)
-        }
-        .padding(.top, 14)
-        .padding(.bottom, 4)
     }
 }

@@ -345,29 +345,32 @@ struct DesktopWiperView: View {
         VStack(spacing: 0) {
             ScreenHeader(title: "Desktop Wiper",
                          subtitle: L("Раскладывает файлы с рабочего стола по папкам Screenshots, Sheets, Documents и т.д. Не трогает всё в левой части стола, папки и приложения. Ничего не удаляется — только перемещается.")) {
-                Button(model.hasScanned ? L("Обновить") : L("Посмотреть, что будет")) { rescan() }
-                    .buttonStyle(InkButton(kind: model.hasScanned ? .outline : .primary))
-                    .keyboardShortcut("r")
-                    .disabled(model.isBusy)
+                if model.hasScanned && !model.files.isEmpty {
+                    Button { rescan() } label: { Label(L("Проверить ещё раз"), systemImage: "arrow.clockwise") }
+                        .buttonStyle(InkButton(kind: .outline))
+                        .keyboardShortcut("r")
+                        .disabled(model.isBusy)
+                }
             }
 
             HStack(spacing: 28) {
                 HStack(spacing: 8) {
                     Text(L("Левая зона стола")).foregroundStyle(Theme.muted)
                     Slider(value: $leftFraction, in: 0.15...0.6, step: 0.05).frame(width: 130)
-                    Text("\(Int(leftFraction * 100))%").font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(Theme.ink).frame(width: 36, alignment: .leading)
+                    Text("\(Int(leftFraction * 100))%").font(Theme.strong(12.5)).monospacedDigit()
+                        .foregroundStyle(Theme.ink).frame(width: 40, alignment: .leading)
                 }
                 Spacer()
             }
-            .font(Theme.label(12))
-            .padding(.horizontal, 32)
-            .padding(.vertical, 10)
-            .overlay(alignment: .bottom) { Rectangle().fill(Theme.hair).frame(height: 0.5) }
+            .font(Theme.label(12.5))
+            .card(padding: 12, radius: 16)
+            .padding(.horizontal, 28)
+            .padding(.bottom, 12)
             .onChange(of: leftFraction) { _ in if model.hasScanned { rescan() } }
 
             if !model.positionsAvailable {
-                HStack(spacing: 14) {
+                HStack(spacing: 12) {
+                    IconBubble(systemName: "lock", tint: Theme.amber, size: 28)
                     Text(L("Нет доступа к Finder, поэтому непонятно, что лежит слева — сортировка выключена. Разреши ScreenWiper управлять Finder: Настройки → Конфиденциальность → Автоматизация."))
                         .font(Theme.label(12)).foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
@@ -379,114 +382,87 @@ struct DesktopWiperView: View {
                     }
                     .buttonStyle(InkButton(kind: .outline))
                 }
-                .padding(.horizontal, 32)
-                .padding(.vertical, 12)
-                .background(Theme.mist)
+                .card(padding: 12, radius: 16)
+                .padding(.horizontal, 28)
+                .padding(.bottom, 12)
             }
 
-            if let s = model.status {
-                Text(s)
-                    .font(Theme.label(12))
-                    .foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 12)
-                    .overlay(alignment: .leading) { Capsule().fill(Theme.accent).frame(width: 3) }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 12)
-            }
+            if let s = model.status { StatusNote(text: s) }
 
             if model.isBusy {
                 BusyView(text: L("Смотрю на рабочий стол…"))
             } else if !model.hasScanned {
-                EmptyState(text: L("Нажми — сначала покажу план, ничего не двигая"), icon: "menubar.dock.rectangle", button: L("Посмотреть, что будет")) { rescan() }
+                EmptyState(text: L("Сначала покажу план, ничего не двигая"), icon: "menubar.dock.rectangle", button: L("Проверить")) { rescan() }
             } else if model.files.isEmpty {
-                EmptyState(text: L("На рабочем столе нечего раскладывать"), icon: "checkmark.seal", button: L("Обновить")) { rescan() }
+                EmptyState(text: L("На рабочем столе нечего раскладывать"), icon: "checkmark.seal", button: L("Проверить ещё раз")) { rescan() }
             } else {
-                List {
+                CardScroll {
                     ForEach(model.folders, id: \.self) { folder in
                         let idx = model.indices(in: folder)
-                        Section {
+                        GroupCard(title: "Desktop / \(folder)", detail: "\(idx.count)") {
                             ForEach(idx, id: \.self) { i in
+                                RowLine()
                                 Toggle(isOn: $model.files[i].selected) {
-                                    Text(model.files[i].name)
-                                        .font(.system(size: 13)).foregroundStyle(Theme.ink)
-                                        .lineLimit(1).truncationMode(.middle)
-                                        .padding(.vertical, 3)
+                                    HStack(spacing: 0) {
+                                        Text(model.files[i].name)
+                                            .font(Theme.label(13)).foregroundStyle(Theme.ink)
+                                            .lineLimit(1).truncationMode(.middle)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .padding(.vertical, 8)
                                 }
                                 .toggleStyle(InkCheckbox())
-                                .listRowSeparatorTint(Theme.hair)
-                                .listRowBackground(Theme.paper)
                                 .contextMenu {
                                     Button(L("Открыть")) { NSWorkspace.shared.open(model.files[i].url) }
                                     Button(L("Показать в Finder")) { revealInFinder(model.files[i].url) }
                                 }
                             }
-                        } header: {
-                            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                Text("Desktop / \(folder)")
-                                    .font(.system(size: 15, weight: .regular, design: .serif)).foregroundStyle(Theme.ink)
-                                Text("\(idx.count)").font(Theme.label(11)).foregroundStyle(Theme.muted)
-                            }
-                            .padding(.top, 14)
-                            .padding(.bottom, 4)
                         }
                     }
                     let kept = model.kept
                     if !kept.isEmpty {
-                        Section {
+                        GroupCard(title: L("Не трогаем"), detail: "\(kept.count)") {
                             ForEach(kept) { f in
+                                RowLine()
                                 HStack(spacing: 12) {
-                                    Image(systemName: "lock").font(.system(size: 10, weight: .light))
-                                        .foregroundStyle(Theme.muted).frame(width: 13)
-                                    Text(f.name).font(.system(size: 13)).foregroundStyle(Theme.ink)
+                                    Image(systemName: "lock").font(.system(size: 11))
+                                        .foregroundStyle(Theme.muted).frame(width: 17)
+                                    Text(f.name).font(Theme.label(13)).foregroundStyle(Theme.ink)
                                         .lineLimit(1).truncationMode(.middle)
                                     Spacer()
-                                    Text(f.keepReason ?? "").font(Theme.label(11)).foregroundStyle(Theme.muted)
+                                    Text(f.keepReason ?? "").font(Theme.label(11.5)).foregroundStyle(Theme.muted)
                                 }
-                                .padding(.vertical, 3)
-                                .listRowSeparatorTint(Theme.hair)
-                                .listRowBackground(Theme.paper)
+                                .padding(.vertical, 8)
+                                .contentShape(Rectangle())
                                 .contextMenu { Button(L("Показать в Finder")) { revealInFinder(f.url) } }
                             }
-                        } header: {
-                            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                Text(L("Не трогаем"))
-                                    .font(.system(size: 15, weight: .regular, design: .serif)).foregroundStyle(Theme.ink)
-                                Text("\(kept.count)").font(Theme.label(11)).foregroundStyle(Theme.muted)
-                            }
-                            .padding(.top, 14)
-                            .padding(.bottom, 4)
                         }
                     }
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .background(Theme.paper)
             }
 
             let moving = model.toMove
-            HStack(alignment: .center, spacing: 12) {
-                if model.hasScanned {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("ПЕРЕМЕСТИТСЯ · {0} ПАПОК", Set(moving.map(\.folder)).count))
-                            .font(.system(size: 10, weight: .medium)).tracking(1.2).foregroundStyle(Theme.muted)
-                        Text(L("{0} файлов", moving.count)).font(Theme.title(24)).foregroundStyle(Theme.ink)
+            // До первой проверки панель нужна, только если есть что вернуть.
+            if model.undo != nil || (model.hasScanned && !model.files.isEmpty) {
+                BottomBar {
+                    if model.hasScanned {
+                        BarTotal(caption: L("ПЕРЕМЕСТИТСЯ · {0} ПАПОК", Set(moving.map(\.folder)).count),
+                                 value: L("{0} файлов", moving.count))
+                    }
+                    Spacer()
+                    if model.undo != nil {
+                        Button(L("Вернуть как было")) { model.revert(leftFraction: leftFraction) }
+                            .buttonStyle(InkButton(kind: .outline))
+                            .disabled(model.isBusy)
+                    }
+                    if model.hasScanned {
+                        // Мятная, а не коралловая: файлы только перемещаются.
+                        Button(L("Рассортировать рабочий стол")) { confirm = true }
+                            .buttonStyle(InkButton(kind: .primary, large: true))
+                            .disabled(model.isBusy || moving.isEmpty || !model.positionsAvailable)
                     }
                 }
-                Spacer()
-                if model.undo != nil {
-                    Button(L("Вернуть как было")) { model.revert(leftFraction: leftFraction) }
-                        .buttonStyle(InkButton(kind: .outline))
-                        .disabled(model.isBusy)
-                }
-                Button(L("Рассортировать рабочий стол")) { confirm = true }
-                    .buttonStyle(InkButton(kind: .danger))
-                    .disabled(model.isBusy || !model.hasScanned || moving.isEmpty || !model.positionsAvailable)
             }
-            .padding(.horizontal, 32)
-            .padding(.vertical, 14)
-            .overlay(alignment: .top) { Rectangle().fill(Theme.hair).frame(height: 0.5) }
         }
         .confirmationDialog(L("Разложить {0} файлов по папкам на рабочем столе?", model.toMove.count),
                             isPresented: $confirm) {

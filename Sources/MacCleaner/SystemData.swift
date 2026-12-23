@@ -224,13 +224,14 @@ struct SystemDataHeader: View {
             }
 
             if let m = model.message {
-                Text(m).font(Theme.label(12)).foregroundStyle(Theme.ink)
-                    .padding(.leading, 12)
-                    .overlay(alignment: .leading) { Capsule().fill(Theme.accent).frame(width: 3) }
+                Text(m).font(Theme.label(12.5)).foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 32)
-        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(padding: 16)
+        .padding(.horizontal, 28)
+        .padding(.bottom, 12)
         .onAppear { if model.summary == nil { model.load() } }
         .confirmationDialog(L("Удалить локальные снимки Time Machine?"), isPresented: $confirmSnapshots) {
             Button(L("Удалить снимки"), role: .destructive) { model.deleteSnapshots() }
@@ -246,15 +247,15 @@ struct SystemDataHeader: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
-                    Text(title).font(.system(size: 12.5)).foregroundStyle(Theme.ink)
+                    Text(title).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Theme.ink)
                     RecoveryBadge(recovery: recovery)
                 }
-                Text(note).font(Theme.label(10.5)).foregroundStyle(Theme.muted)
+                Text(note).font(Theme.label(11.5)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             action()
-            Text(value).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.ink)
+            Text(value).font(Theme.strong(12.5)).foregroundStyle(Theme.ink).monospacedDigit()
                 .frame(width: 90, alignment: .trailing)
         }
         .padding(.vertical, 6)

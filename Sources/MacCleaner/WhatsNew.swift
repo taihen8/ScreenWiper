@@ -18,6 +18,12 @@ enum WhatsNew {
 
     /// Новые версии сверху.
     static let releases: [Release] = [
+        Release(version: "1.3.1", items: [
+            Item(icon: "paintpalette", title: "Один стиль везде",
+                 text: "Редкие приложения, Desktop Wiper, История и Карта диска теперь выглядят как остальные разделы."),
+            Item(icon: "textformat.size", title: "Текст легче читать",
+                 text: "Кнопки, ссылки и подписи стали контрастнее."),
+        ]),
         Release(version: "1.3.0", items: [
             Item(icon: "sparkles", title: "Что нового",
                  text: "Это окно: после каждого обновления коротко о главном. Открыть его снова можно в Настройках."),
