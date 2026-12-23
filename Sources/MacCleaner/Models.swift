@@ -34,7 +34,7 @@ extension Array where Element == CleanItem {
 }
 
 func formatBytes(_ b: Int64) -> String {
-    ByteCountFormatter.string(fromByteCount: b, countStyle: .file)
+    b.formatted(.byteCount(style: .file, spellsOutZero: false).locale(appLocale))
 }
 
 enum FS {

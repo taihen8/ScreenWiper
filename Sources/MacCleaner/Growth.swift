@@ -197,9 +197,12 @@ struct GrowthView: View {
         VStack(spacing: 0) {
             ScreenHeader(title: L("Что выросло"),
                          subtitle: L("Какие папки стали больше с прошлой проверки. Размеры запоминаются после каждой общей проверки и хранятся только на этом Mac.")) {
-                Button { model.measure() } label: { Label(L("Измерить сейчас"), systemImage: "arrow.clockwise") }
-                    .buttonStyle(InkButton(kind: model.snapshots.isEmpty ? .primary : .outline))
-                    .disabled(model.measuring)
+                // Пока снимков нет, кнопка одна — в центре экрана.
+                if !model.snapshots.isEmpty {
+                    Button { model.measure() } label: { Label(L("Измерить сейчас"), systemImage: "arrow.clockwise") }
+                        .buttonStyle(InkButton(kind: .outline))
+                        .disabled(model.measuring)
+                }
             }
             if model.measuring {
                 ScanBusyView(text: L("Считаю размеры…"), detail: model.progress) { model.cancel() }
@@ -236,32 +239,20 @@ struct GrowthView: View {
             EmptyState(text: L("Заметных изменений нет: ни одна папка не изменилась больше чем на {0}", formatBytes(Growth.minDelta)),
                        icon: "checkmark.seal")
         } else {
-            ScrollView {
-                VStack(spacing: 14) {
-                    if !grew.isEmpty { section(L("Выросло"), grew) }
-                    if !shrank.isEmpty { section(L("Уменьшилось"), shrank) }
-                }
-                .padding(.horizontal, 28)
-                .padding(.vertical, 6)
-                .padding(.bottom, 12)
+            CardScroll {
+                if !grew.isEmpty { section(L("Выросло"), grew) }
+                if !shrank.isEmpty { section(L("Уменьшилось"), shrank) }
             }
         }
     }
 
     private func section(_ title: String, _ list: [GrowthChange]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(title).font(Theme.strong(14)).foregroundStyle(Theme.ink)
-                Spacer()
-                Text(signed(list.reduce(0) { $0 + $1.delta })).font(Theme.label(12)).foregroundStyle(Theme.muted).monospacedDigit()
-            }
-            .padding(.bottom, 8)
+        GroupCard(title: title, detail: signed(list.reduce(0) { $0 + $1.delta })) {
             ForEach(list) { c in
-                Rectangle().fill(Theme.hair).frame(height: 0.5)
+                RowLine()
                 row(c)
             }
         }
-        .card(padding: 16)
     }
 
     private func row(_ c: GrowthChange) -> some View {

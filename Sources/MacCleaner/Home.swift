@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Главная: свободное место, одна большая кнопка и карточки разделов
 
 struct HomeView: View {
-    @EnvironmentObject var monitor: SystemMonitor
+    @ObservedObject private var disk = SystemMonitor.shared.disk
     @ObservedObject var check: FullCheckModel
     @ObservedObject private var combined: ScanModel
     @State private var showSummary = false
@@ -18,11 +18,7 @@ struct HomeView: View {
     var body: some View {
         VStack(spacing: 0) {
             ScreenHeader(title: L("Главная"), subtitle: L("ScreenWiper всегда показывает, что будет, до переноса в Корзину.")) {
-                HStack(spacing: 8) {
-                    chip(dot: monitor.cpu > 0.85 ? Theme.danger : Theme.mint, text: L("ЦП {0}%", Int(monitor.cpu * 100)))
-                    chip(dot: monitor.memFraction > 0.85 ? Theme.danger : Theme.mint,
-                         text: L("ОЗУ {0} / {1}", formatBytes(Int64(monitor.memUsed)), formatBytes(Int64(monitor.memTotal))))
-                }
+                LoadChips()
             }
 
             ScrollView {
@@ -49,15 +45,15 @@ struct HomeView: View {
     private var hero: some View {
         VStack(spacing: 14) {
             ZStack {
-                RingGauge(value: monitor.diskTotal == 0 ? 0 : Double(monitor.diskFree) / Double(monitor.diskTotal))
+                RingGauge(value: disk.total == 0 ? 0 : Double(disk.free) / Double(disk.total))
                 VStack(spacing: 2) {
-                    Text(formatBytes(monitor.diskFree)).font(Theme.title(28)).foregroundStyle(Theme.ink).monospacedDigit()
+                    Text(formatBytes(disk.free)).font(Theme.title(24)).foregroundStyle(Theme.ink).monospacedDigit()
                     Text(L("свободно")).font(Theme.label(12)).foregroundStyle(Theme.muted)
                 }
             }
             .frame(width: 150, height: 150)
 
-            Text(L("{0} свободно из {1}", formatBytes(monitor.diskFree), formatBytes(monitor.diskTotal)))
+            Text(L("Всего на диске {0}", formatBytes(disk.total)))
                 .font(Theme.label(12.5)).foregroundStyle(Theme.muted)
 
             if check.running {
@@ -114,6 +110,19 @@ struct HomeView: View {
         .padding(.horizontal, 28)
         .padding(.bottom, 14)
     }
+}
+
+/// Процессор и память. Отдельный вид, чтобы раз в 2 секунды обновлялся только он.
+private struct LoadChips: View {
+    @EnvironmentObject var monitor: SystemMonitor
+
+    var body: some View {
+        HStack(spacing: 8) {
+            chip(dot: monitor.cpu > 0.85 ? Theme.danger : Theme.mint, text: L("ЦП {0}%", Int((monitor.cpu * 100).rounded())))
+            chip(dot: monitor.memFraction > 0.85 ? Theme.danger : Theme.mint,
+                 text: L("ОЗУ {0} / {1}", formatBytes(Int64(monitor.memUsed)), formatBytes(Int64(monitor.memTotal))))
+        }
+    }
 
     private func chip(dot: Color, text: String) -> some View {
         HStack(spacing: 6) {
@@ -144,25 +153,30 @@ private struct SectionCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     IconBubble(systemName: section.pane.icon, tint: section.pane.tint, size: 32)
-                    Text(section.pane.title).font(Theme.strong(13.5)).foregroundStyle(Theme.ink).lineLimit(1)
-                    Spacer(minLength: 4)
+                    Text(section.pane.title).font(Theme.strong(13.5)).foregroundStyle(Theme.ink)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                }
+                Text(section.pane.blurb)
+                    .font(Theme.label(11.5)).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 30, alignment: .topLeading)
+                HStack(spacing: 6) {
+                    // Размер внизу, чтобы длинные названия разделов помещались целиком.
                     if model.isScanning || (isCurrent && !model.hasScanned) {
                         ProgressView().controlSize(.small)
                     } else if model.hasScanned {
                         Text(formatBytes(model.items.reliableSize))
                             .font(Theme.strong(13)).foregroundStyle(Theme.ink).monospacedDigit()
                     }
-                }
-                Text(section.pane.blurb)
-                    .font(Theme.label(11.5)).foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, minHeight: 30, alignment: .topLeading)
-                HStack {
                     Spacer()
-                    Text(L("Посмотреть")).font(.system(size: 11.5, weight: .medium, design: .rounded))
-                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
+                    Group {
+                        Text(L("Посмотреть")).font(.system(size: 11.5, weight: .medium, design: .rounded))
+                        Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
+                    }
+                    .foregroundStyle(Theme.accent)
                 }
-                .foregroundStyle(Theme.accent)
+                .frame(height: 18)
             }
             .card(padding: 16)
             .scaleEffect(hover ? 1.015 : 1)

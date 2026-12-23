@@ -4,21 +4,24 @@ import AppKit
 // MARK: - Палитра «Warm Mint»: тёплая бумага, мята, коралл только для удаления
 
 enum Theme {
-    /// Главный акцент: мята → бирюза.
+    /// Яркая мята и бирюза — только для украшений (кольцо диска, точки), не для текста.
     static let mint = dynamic(light: NSColor(red: 0.24, green: 0.84, blue: 0.69, alpha: 1),
                               dark: NSColor(red: 0.30, green: 0.86, blue: 0.72, alpha: 1))
-    static let accent = dynamic(light: NSColor(red: 0.11, green: 0.64, blue: 0.61, alpha: 1),
+    static let teal = dynamic(light: NSColor(red: 0.11, green: 0.64, blue: 0.61, alpha: 1),
+                              dark: NSColor(red: 0.27, green: 0.80, blue: 0.74, alpha: 1))
+    /// Бирюза для текста, ссылок и иконок: в светлой теме темнее, чтобы контраст был не ниже 4,5:1 (WCAG AA).
+    static let accent = dynamic(light: NSColor(red: 0.06, green: 0.46, blue: 0.43, alpha: 1),
                                 dark: NSColor(red: 0.27, green: 0.80, blue: 0.74, alpha: 1))
     /// Мягкая мятная подложка (выбранный пункт, метка «Безопасно»).
     static let mintSoft = dynamic(light: NSColor(red: 0.89, green: 0.96, blue: 0.93, alpha: 1),
                                   dark: NSColor(red: 0.13, green: 0.25, blue: 0.23, alpha: 1))
     /// Коралл — только удаление и предупреждения.
-    static let danger = dynamic(light: NSColor(red: 0.95, green: 0.42, blue: 0.36, alpha: 1),
+    static let danger = dynamic(light: NSColor(red: 0.74, green: 0.22, blue: 0.16, alpha: 1),
                                 dark: NSColor(red: 1.00, green: 0.50, blue: 0.44, alpha: 1))
     static let dangerSoft = dynamic(light: NSColor(red: 0.99, green: 0.93, blue: 0.89, alpha: 1),
                                     dark: NSColor(red: 0.30, green: 0.17, blue: 0.15, alpha: 1))
     /// Янтарь — «проверь вручную».
-    static let amber = dynamic(light: NSColor(red: 0.80, green: 0.45, blue: 0.13, alpha: 1),
+    static let amber = dynamic(light: NSColor(red: 0.60, green: 0.32, blue: 0.06, alpha: 1),
                                dark: NSColor(red: 0.96, green: 0.66, blue: 0.33, alpha: 1))
     static let amberSoft = dynamic(light: NSColor(red: 0.99, green: 0.93, blue: 0.86, alpha: 1),
                                    dark: NSColor(red: 0.30, green: 0.22, blue: 0.12, alpha: 1))
@@ -31,18 +34,26 @@ enum Theme {
                                dark: NSColor(red: 0.11, green: 0.12, blue: 0.15, alpha: 1))
     /// Карточки.
     static let card = dynamic(light: .white, dark: NSColor(red: 0.15, green: 0.16, blue: 0.20, alpha: 1))
-    /// Боковая панель и вторичные кнопки — тёплый беж.
+    /// Боковая панель — тёплый беж.
     static let mist = dynamic(light: NSColor(red: 0.945, green: 0.93, blue: 0.91, alpha: 1),
                               dark: NSColor(red: 0.13, green: 0.14, blue: 0.18, alpha: 1))
+    /// Вторичные кнопки и метки: в тёмной теме светлее карточки, иначе кнопка на ней пропадает.
+    static let control = dynamic(light: NSColor(red: 0.945, green: 0.93, blue: 0.91, alpha: 1),
+                                 dark: NSColor(red: 0.21, green: 0.225, blue: 0.27, alpha: 1))
     static let hair = dynamic(light: NSColor(red: 0.91, green: 0.90, blue: 0.88, alpha: 1),
                               dark: NSColor(white: 1, alpha: 0.08))
-    static let muted = dynamic(light: NSColor(red: 0.42, green: 0.44, blue: 0.49, alpha: 1),
+    static let muted = dynamic(light: NSColor(red: 0.38, green: 0.40, blue: 0.45, alpha: 1),
                                dark: NSColor(red: 0.62, green: 0.64, blue: 0.69, alpha: 1))
 
     /// Старое имя: всё, что было «красным», теперь коралловое (удаление и предупреждения).
     static var red: Color { danger }
 
-    static let gradient = LinearGradient(colors: [mint, accent], startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// Заливка главных кнопок. Одинаковая в обеих темах: на ней всегда белый текст (контраст от 4,8:1).
+    static let gradient = LinearGradient(colors: [Color(red: 0.05, green: 0.50, blue: 0.47),
+                                                  Color(red: 0.04, green: 0.41, blue: 0.39)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// Заливка кнопок удаления, тоже под белый текст.
+    static let dangerFill = Color(red: 0.74, green: 0.22, blue: 0.16)
 
     static func dynamic(light: NSColor, dark: NSColor) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
@@ -116,6 +127,95 @@ struct WaveLines: View {
     var body: some View { Color.clear.allowsHitTesting(false) }
 }
 
+// MARK: - Общие блоки экранов
+
+/// Сообщение под заголовком: что только что произошло.
+struct StatusNote: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "info.circle").foregroundStyle(Theme.accent)
+            Text(text)
+                .font(Theme.label(12.5))
+                .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.mintSoft))
+        .padding(.horizontal, 28)
+        .padding(.bottom, 10)
+    }
+}
+
+/// Прокручиваемая колонка карточек.
+struct CardScroll<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 14, content: content)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 6)
+                .padding(.bottom, 12)
+        }
+    }
+}
+
+/// Карточка с заголовком группы и строками. Каждая строка сама рисует линию сверху (`RowLine`).
+struct GroupCard<Content: View>: View {
+    let title: String
+    let detail: String
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(title).font(Theme.strong(14)).foregroundStyle(Theme.ink)
+                Spacer()
+                Text(detail).font(Theme.label(12)).foregroundStyle(Theme.muted).monospacedDigit()
+            }
+            .padding(.bottom, 8)
+            content()
+        }
+        .card(padding: 16)
+    }
+}
+
+struct RowLine: View {
+    var body: some View { Rectangle().fill(Theme.hair).frame(height: 0.5) }
+}
+
+/// Нижняя панель с итогом слева и кнопками справа.
+struct BottomBar<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 14, content: content)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.card))
+            .shadow(color: .black.opacity(0.07), radius: 16, x: 0, y: -2)
+            .padding(.horizontal, 28)
+            .padding(.bottom, 14)
+    }
+}
+
+/// Подпись и крупная цифра в нижней панели.
+struct BarTotal: View {
+    let caption: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(caption)
+                .font(.system(size: 10, weight: .bold, design: .rounded)).tracking(0.8).foregroundStyle(Theme.muted)
+            Text(value).font(Theme.title(22)).foregroundStyle(Theme.ink)
+        }
+    }
+}
+
 // MARK: - Кнопки-таблетки
 
 struct InkButton: ButtonStyle {
@@ -135,8 +235,8 @@ struct InkButton: ButtonStyle {
                 Group {
                     switch kind {
                     case .primary: Capsule().fill(Theme.gradient)
-                    case .danger: Capsule().fill(Theme.danger)
-                    case .outline: Capsule().fill(Theme.mist)
+                    case .danger: Capsule().fill(Theme.dangerFill)
+                    case .outline: Capsule().fill(Theme.control)
                     }
                 }
             )
@@ -171,7 +271,7 @@ struct InkCheckbox: ToggleStyle {
                 if configuration.isOn {
                     Image(systemName: "checkmark")
                         .font(.system(size: 8.5, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.card)
                 }
             }
             .frame(width: 17, height: 17)
@@ -214,7 +314,7 @@ struct RingGauge: View {
             Circle().stroke(Theme.hair, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: CGFloat(min(max(value, 0), 1)))
-                .stroke(AngularGradient(colors: [Theme.mint, Theme.accent, Theme.mint], center: .center),
+                .stroke(AngularGradient(colors: [Theme.mint, Theme.teal, Theme.mint], center: .center),
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.easeOut(duration: 0.8), value: value)
@@ -315,8 +415,9 @@ struct EmptyState: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 360)
             if let action {
-                Button(button ?? L("Сканировать"), action: action)
+                Button(button ?? L("Проверить"), action: action)
                     .buttonStyle(InkButton(kind: .primary, large: true))
+                    .keyboardShortcut("r")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

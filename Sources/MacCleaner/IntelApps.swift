@@ -69,20 +69,18 @@ struct IntelAppsView: View {
                     .disabled(model.loading)
             }
             if model.loading {
-                BusyView(text: L("Сканирую…"))
+                BusyView(text: L("Проверяю…"))
             } else if model.apps.isEmpty {
                 EmptyState(text: L("Все приложения готовы к macOS 28"), icon: "checkmark.seal")
             } else {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(Array(model.apps.enumerated()), id: \.element.id) { n, a in
-                            if n > 0 { Rectangle().fill(Theme.hair).frame(height: 0.5) }
+                CardScroll {
+                    GroupCard(title: L("Приложения"),
+                              detail: "\(model.apps.count) · \(formatBytes(model.apps.reduce(0) { $0 + $1.size }))") {
+                        ForEach(model.apps) { a in
+                            RowLine()
                             row(a)
                         }
                     }
-                    .card(padding: 16)
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 6)
                 }
             }
         }

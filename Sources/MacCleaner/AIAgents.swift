@@ -181,17 +181,7 @@ struct CursorDatabaseHint: View {
     var body: some View {
         Group {
             if size >= 1_000_000_000 {
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "info.circle").foregroundStyle(Theme.accent)
-                    Text(L("База чатов Cursor занимает {0}. ScreenWiper её не трогает. Уменьшить её без потери чатов можно в самом Cursor: ⇧⌘P → GC Agent KV Blobs.", formatBytes(size)))
-                        .font(Theme.label(12.5)).foregroundStyle(Theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.mintSoft))
-                .padding(.horizontal, 28)
-                .padding(.bottom, 10)
+                StatusNote(text: L("База чатов Cursor занимает {0}. ScreenWiper её не трогает. Уменьшить её без потери чатов можно в самом Cursor: ⇧⌘P → GC Agent KV Blobs.", formatBytes(size)))
             } else {
                 Color.clear.frame(height: 0)
             }

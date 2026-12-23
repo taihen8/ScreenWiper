@@ -110,7 +110,7 @@ final class ScanModel: ObservableObject {
         progress = nil
         isBusy = false
         isScanning = false
-        status = L("Сканирование отменено.")
+        status = L("Проверка отменена.")
         finishScan()
     }
 
