@@ -231,14 +231,20 @@ struct Sidebar: View {
                             .tracking(0.8)
                             .foregroundStyle(Theme.muted)
                             .padding(.leading, 12)
-                            .padding(.top, 16)
-                            .padding(.bottom, 4)
+                            .padding(.top, 10)
+                            .padding(.bottom, 3)
                         ForEach(g.panes) { p in row(p) }
                     }
                 }
                 .padding(.horizontal, 10)
+                .padding(.bottom, 14)
             }
-            Spacer(minLength: 8)
+            // Мягкий край показывает, что список можно прокрутить.
+            .overlay(alignment: .bottom) {
+                LinearGradient(colors: [Theme.mist.opacity(0), Theme.mist], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 18).allowsHitTesting(false)
+            }
+            Spacer(minLength: 4)
             VStack(alignment: .leading, spacing: 1) {
                 Button { ScreenWipe.shared.start() } label: {
                     label(icon: "display", title: L("Протереть экран"), on: false) { EmptyView() }
@@ -281,7 +287,7 @@ struct Sidebar: View {
             trailing()
         }
         .foregroundStyle(on ? Theme.accent : Theme.ink.opacity(0.85))
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
         .padding(.horizontal, 10)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(on ? Theme.mintSoft : Color.clear))
         .contentShape(Rectangle())
@@ -457,7 +463,7 @@ struct ItemRow: View {
                 Text([item].sizeText)
                     .font(.system(size: 12.5, weight: .semibold, design: .rounded)).foregroundStyle(Theme.ink)
                     .monospacedDigit()
-                    .frame(minWidth: 64, alignment: .trailing)
+                    .frame(minWidth: 86, alignment: .trailing)
             }
             .padding(.vertical, 8)
         }

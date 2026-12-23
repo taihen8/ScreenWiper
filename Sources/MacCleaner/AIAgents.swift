@@ -52,7 +52,7 @@ enum AIAgentScanner {
 
         let top = visible(root).filter { $0.lastPathComponent != "bundles" }
         let units = (top + visible(bundles)).filter { !isLink($0) }
-            .map { URL(fileURLWithPath: $0.path) }
+            .map { $0.resolvingSymlinksInPath() }   // тот же вид пути, что у рабочей версии и ссылок
         var links: [String: [URL]] = [:]
         for l in top where isLink(l) {
             let target = l.resolvingSymlinksInPath().path
@@ -124,7 +124,7 @@ enum AIAgentScanner {
         let codexOn = running.contains { $0.contains("/.codex/") || $0.hasSuffix("/codex") }
         for (name, path, on) in [("Claude Code", ".claude/debug", claudeOn), ("Codex", ".codex/log", codexOn)] {
             add(h.appendingPathComponent(path), L("{0} · отладочные логи", name),
-                on ? L("Журналы работы {0}. Сейчас {0} запущен — закрой его перед очисткой.", name)
+                on ? L("Сейчас {0} запущен — закрой его перед очисткой. Это журналы его работы.", name)
                    : L("Журналы работы {0}. Нужны только для разбора сбоев, создаются заново.", name),
                 on ? .caution : .safe, !on, .rebuilds)
         }

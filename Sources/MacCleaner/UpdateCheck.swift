@@ -77,15 +77,13 @@ struct UpdateSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(status).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                if let r = updates.available {
-                    Button(L("Открыть страницу загрузки")) { NSWorkspace.shared.open(r.page) }
-                } else {
-                    Button(L("Проверить обновления")) { updates.check() }
-                        .disabled(updates.state == .checking)
-                }
+            // Кнопка под текстом: рядом длинные подписи (рус., нем.) не помещаются.
+            Text(status).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+            if let r = updates.available {
+                Button(L("Открыть страницу загрузки")) { NSWorkspace.shared.open(r.page) }
+            } else {
+                Button(L("Проверить обновления")) { updates.check() }
+                    .disabled(updates.state == .checking)
             }
             Toggle(L("Проверять раз в день при запуске"), isOn: $auto)
             Text(L("Приложение спросит у GitHub номер последней версии. Больше ничего не отправляется, скачиваешь ты сам."))
