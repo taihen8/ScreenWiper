@@ -31,7 +31,6 @@ extension Translations {
         // Сканирование
         "Отменить": ["Cancel", "Abbrechen", "Cancelar", "Скасувати"],
         "Работаю…": ["Working…", "Arbeite…", "Trabajando…", "Працюю…"],
-        "Сканирование отменено.": ["Scan cancelled.", "Scan abgebrochen.", "Análisis cancelado.", "Сканування скасовано."],
         "Сравниваю содержимое: {0}": ["Comparing contents: {0}", "Vergleiche Inhalt: {0}", "Comparando contenido: {0}", "Порівнюю вміст: {0}"],
         "{0}: {1}": ["{0}: {1}", "{0}: {1}", "{0}: {1}", "{0}: {1}"],
 
@@ -95,7 +94,6 @@ extension Translations {
 
         // Карта диска
         "Всего": ["Total", "Gesamt", "Total", "Усього"],
-        "Нажми, чтобы посчитать": ["Click to measure", "Klicken zum Messen", "Pulsa para calcular", "Натисни, щоб порахувати"],
         "Подсчёт отменён.": ["Measuring cancelled.", "Messung abgebrochen.", "Cálculo cancelado.", "Підрахунок скасовано."],
         "Клик по сектору или двойной клик по строке — открыть папку · правый клик — показать в Finder или в Корзину": ["Click a segment or double-click a row to open a folder · right-click to show in Finder or move to Trash", "Klick auf ein Segment oder Doppelklick auf eine Zeile öffnet den Ordner · Rechtsklick: im Finder zeigen oder in den Papierkorb", "Clic en un sector o doble clic en una fila: abrir carpeta · clic derecho: mostrar en el Finder o mover a la Papelera", "Клік по сектору або подвійний клік по рядку — відкрити папку · правий клік — показати у Finder або в Кошик"],
         "В Корзину…": ["Move to Trash…", "In den Papierkorb…", "Mover a la Papelera…", "У Кошик…"],
@@ -120,12 +118,10 @@ extension Translations {
         "Главная": ["Home", "Start", "Inicio", "Головна"],
         "Очистка": ["Cleanup", "Bereinigung", "Limpieza", "Очищення"],
         "Порядок": ["Tidy up", "Ordnung", "Orden", "Порядок"],
-        "Посчитать": ["Calculate", "Berechnen", "Calcular", "Порахувати"],
         "Посмотреть": ["Review", "Ansehen", "Ver", "Переглянути"],
         "Проверить Mac": ["Check my Mac", "Mac prüfen", "Revisar Mac", "Перевірити Mac"],
         "Проверить ещё раз": ["Check again", "Erneut prüfen", "Revisar de nuevo", "Перевірити ще раз"],
         "свободно": ["free", "frei", "libre", "вільно"],
-        "{0} свободно из {1}": ["{0} free of {1}", "{0} frei von {1}", "{0} libres de {1}", "{0} вільно з {1}"],
         "Можно безопасно убрать": ["Safe to remove", "Sicher entfernbar", "Se puede quitar con seguridad", "Можна безпечно прибрати"],
         "ЦП {0}%": ["CPU {0}%", "CPU {0}%", "CPU {0}%", "ЦП {0}%"],
         "ОЗУ {0} / {1}": ["RAM {0} / {1}", "RAM {0} / {1}", "RAM {0} / {1}", "ОЗП {0} / {1}"],
@@ -137,6 +133,17 @@ extension Translations {
         "node_modules, сборки и окружения старых проектов.": ["node_modules, builds and environments of old projects.", "node_modules, Builds und Umgebungen alter Projekte.", "node_modules, compilaciones y entornos de proyectos antiguos.", "node_modules, збірки та оточення старих проєктів."],
         "Одинаковые копии файлов: одна всегда остаётся.": ["Identical file copies: one always stays.", "Identische Dateikopien: eine bleibt immer.", "Copias idénticas: siempre queda una.", "Однакові копії файлів: одна завжди залишається."],
         "Файлы, которые можно оставить только в облаке.": ["Files you can keep in the cloud only.", "Dateien, die nur in der Cloud bleiben können.", "Archivos que puedes dejar solo en la nube.", "Файли, які можна залишити лише в хмарі."],
+
+        // Единая кнопка проверки
+        "Проверить": ["Check", "Prüfen", "Revisar", "Перевірити"],
+        "Проверяю…": ["Checking…", "Prüfe…", "Revisando…", "Перевіряю…"],
+        "Проверка отменена.": ["Check cancelled.", "Prüfung abgebrochen.", "Revisión cancelada.", "Перевірку скасовано."],
+        "Здесь чисто": ["All clean here", "Hier ist alles sauber", "Aquí está todo limpio", "Тут чисто"],
+        "Покажу, что можно убрать. Без твоего подтверждения ничего не удаляется.": ["I'll show what can go. Nothing is removed without your confirmation.", "Ich zeige, was weg kann. Ohne deine Bestätigung wird nichts entfernt.", "Te mostraré qué se puede quitar. Nada se elimina sin tu confirmación.", "Покажу, що можна прибрати. Без твого підтвердження нічого не видаляється."],
+        "Сначала покажу план, ничего не двигая": ["I'll show the plan first without moving anything", "Ich zeige erst den Plan, ohne etwas zu verschieben", "Primero te muestro el plan sin mover nada", "Спершу покажу план, нічого не рухаючи"],
+        "Покажу, какие папки занимают больше всего места": ["I'll show which folders take up the most space", "Ich zeige, welche Ordner am meisten Platz belegen", "Te mostraré qué carpetas ocupan más espacio", "Покажу, які папки займають найбільше місця"],
+        "Убрано в Корзину": ["Moved to Trash", "In den Papierkorb gelegt", "Movido a la Papelera", "Прибрано в Кошик"],
+        "Всего на диске {0}": ["{0} total on disk", "Insgesamt {0} auf dem Volume", "{0} en total en el disco", "Усього на диску {0}"],
 
         // Окно «Что нового» (WhatsNew.swift)
         "Что нового": ["What's new", "Neuigkeiten", "Novedades", "Що нового"],
@@ -150,6 +157,10 @@ extension Translations {
         "Системные, облачные и личные папки не удаляются, даже если сканер ошибся. У каждого пункта видно, что будет, если его удалить.": ["System, cloud and personal folders are never deleted, even if a scanner gets it wrong. Every item shows what happens if you delete it.", "System-, Cloud- und persönliche Ordner werden nie gelöscht, auch wenn ein Scanner sich irrt. Bei jedem Eintrag steht, was beim Löschen passiert.", "Las carpetas del sistema, de la nube y personales nunca se borran, aunque un escáner se equivoque. Cada elemento muestra qué pasa si lo borras.", "Системні, хмарні та особисті папки не видаляються, навіть якщо сканер помилився. У кожного пункту видно, що буде, якщо його видалити."],
         "Новый дизайн": ["New design", "Neues Design", "Nuevo diseño", "Новий дизайн"],
         "Новая палитра и иконка, боковая панель по группам с размером найденного.": ["New colors and icon, a grouped sidebar that shows how much each section found.", "Neue Farben und neues Symbol, gruppierte Seitenleiste mit der gefundenen Größe je Bereich.", "Nuevos colores e icono, barra lateral por grupos con el tamaño encontrado en cada sección.", "Нова палітра та іконка, бічна панель за групами з розміром знайденого."],
+        "Один стиль везде": ["One style everywhere", "Überall ein Stil", "Un mismo estilo en todo", "Один стиль усюди"],
+        "Редкие приложения, Desktop Wiper, История и Карта диска теперь выглядят как остальные разделы.": ["Rarely used apps, Desktop Wiper, History and Disk map now look like the other sections.", "Selten genutzte Apps, Desktop Wiper, Verlauf und Speicherkarte sehen jetzt wie die anderen Bereiche aus.", "Apps poco usadas, Desktop Wiper, Historial y Mapa del disco ahora se ven como las demás secciones.", "Рідкісні застосунки, Desktop Wiper, Історія та Карта диска тепер виглядають як інші розділи."],
+        "Текст легче читать": ["Easier to read", "Besser lesbar", "Más fácil de leer", "Текст легше читати"],
+        "Кнопки, ссылки и подписи стали контрастнее.": ["Buttons, links and captions have more contrast.", "Knöpfe, Links und Beschriftungen haben mehr Kontrast.", "Los botones, enlaces y textos tienen más contraste.", "Кнопки, посилання та підписи стали контрастнішими."],
         "Новая лицензия": ["New license", "Neue Lizenz", "Nueva licencia", "Нова ліцензія"],
         "Это окно: после каждого обновления коротко о главном. Открыть его снова можно в Настройках.": ["This window: the highlights after every update. You can open it again in Settings.", "Dieses Fenster: das Wichtigste nach jedem Update. Du kannst es in den Einstellungen wieder öffnen.", "Esta ventana: lo principal después de cada actualización. Puedes volver a abrirla en Ajustes.", "Це вікно: після кожного оновлення коротко про головне. Відкрити його знову можна в Налаштуваннях."],
         "Код по-прежнему открыт на GitHub, а приложение бесплатное. Новые версии выходят под FSL-1.1-MIT и через 2 года становятся MIT.": ["The code is still public on GitHub and the app is free. New versions are released under FSL-1.1-MIT and become MIT after 2 years.", "Der Code ist weiterhin auf GitHub einsehbar und die App kostenlos. Neue Versionen erscheinen unter FSL-1.1-MIT und werden nach 2 Jahren MIT.", "El código sigue público en GitHub y la app es gratuita. Las nuevas versiones salen bajo FSL-1.1-MIT y pasan a MIT a los 2 años.", "Код і далі відкритий на GitHub, а застосунок безкоштовний. Нові версії виходять під FSL-1.1-MIT і через 2 роки стають MIT."],

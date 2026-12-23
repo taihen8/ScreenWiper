@@ -68,12 +68,12 @@ struct DiskSunburst: View {
                                             start: s.start, end: s.end)
                         let isHover = hovered?.url == s.entry.url
                         ctx.fill(path, with: .color(Self.color(s, hover: isHover)))
-                        ctx.stroke(path, with: .color(Theme.paper), lineWidth: 1)
+                        ctx.stroke(path, with: .color(Theme.card), lineWidth: 1)
                     }
                 }
                 VStack(spacing: 2) {
                     Text(hovered?.url.lastPathComponent ?? L("Всего"))
-                        .font(.system(size: 11)).foregroundStyle(Theme.muted)
+                        .font(Theme.label(11.5)).foregroundStyle(Theme.muted)
                         .lineLimit(1).truncationMode(.middle)
                     Text(formatBytes(hovered?.size ?? total))
                         .font(Theme.title(18)).foregroundStyle(Theme.ink)
@@ -138,37 +138,32 @@ struct DiskView: View {
                         p.canChooseFiles = false
                         if p.runModal() == .OK, let u = p.url { model.setRoot(u) }
                     }
-                    .buttonStyle(InkButton(kind: .primary))
+                    .buttonStyle(InkButton(kind: .outline))
                 }
             }
 
-            if let s = model.status {
-                Text(s)
-                    .font(Theme.label(12)).foregroundStyle(Theme.ink)
-                    .padding(.leading, 12)
-                    .overlay(alignment: .leading) { Capsule().fill(Theme.accent).frame(width: 3) }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 32).padding(.vertical, 10)
-            }
+            if let s = model.status { StatusNote(text: s) }
 
             if model.loading {
                 ScanBusyView(text: L("Считаю размеры…"), detail: model.progress) { model.cancel() }
             } else if model.entries.isEmpty {
-                EmptyState(text: L("Нажми, чтобы посчитать"), icon: "chart.pie", button: L("Посчитать")) { model.load() }
+                EmptyState(text: L("Покажу, какие папки занимают больше всего места"), icon: "chart.pie", button: L("Проверить")) { model.load() }
             } else {
-                HStack(spacing: 0) {
+                HStack(spacing: 14) {
                     DiskSunburst(entries: model.entries, total: model.total, hovered: $hovered) { model.open($0.url) }
-                        .frame(width: 320)
-                        .padding(20)
-                    Rectangle().fill(Theme.hair).frame(width: 0.5)
+                        .frame(width: 280)
+                        .frame(maxHeight: .infinity)
+                        .card(padding: 16)
                     list
+                        .card(padding: 8)
                 }
+                .padding(.horizontal, 28)
+                .padding(.vertical, 6)
 
                 Text(L("Клик по сектору или двойной клик по строке — открыть папку · правый клик — показать в Finder или в Корзину"))
                     .font(Theme.label(11)).foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 32).padding(.vertical, 10)
-                    .overlay(alignment: .top) { Rectangle().fill(Theme.hair).frame(height: 0.5) }
+                    .padding(.horizontal, 28).padding(.vertical, 10)
             }
         }
         .onAppear { if model.entries.isEmpty && !model.loading { model.load() } }
@@ -193,17 +188,17 @@ struct DiskView: View {
             let isHover = hovered?.url == e.url
             HStack(spacing: 12) {
                 Image(systemName: e.isDir ? "folder" : "doc")
-                    .font(.system(size: 12, weight: .light))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(e.isDir ? Theme.ink : Theme.muted)
                     .frame(width: 16)
-                Text(e.url.lastPathComponent).font(.system(size: 13, weight: isHover ? .medium : .regular))
+                Text(e.url.lastPathComponent).font(.system(size: 13, weight: isHover ? .semibold : .regular, design: .rounded))
                     .foregroundStyle(Theme.ink).lineLimit(1)
                 Spacer()
                 ThinBar(value: Double(e.size) / Double(maxSize), height: 5)
-                    .frame(width: 120)
+                    .frame(width: 90)
                 Text(formatBytes(e.size))
-                    .font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.ink)
-                    .frame(width: 90, alignment: .trailing)
+                    .font(Theme.strong(12.5)).foregroundStyle(Theme.ink).monospacedDigit()
+                    .frame(width: 80, alignment: .trailing)
             }
             .padding(.vertical, 4)
             .contentShape(Rectangle())
@@ -218,7 +213,7 @@ struct DiskView: View {
                 }
             }
             .listRowSeparatorTint(Theme.hair)
-            .listRowBackground(isHover ? Theme.mist : Theme.paper)
+            .listRowBackground(isHover ? Theme.mist : Theme.card)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)

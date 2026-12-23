@@ -2,10 +2,12 @@ import SwiftUI
 
 @main
 struct ScreenWiperApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var monitor = SystemMonitor()
 
     var body: some Scene {
-        WindowGroup("ScreenWiper", id: "main") {
+        // Одно окно: «Открыть ScreenWiper» в строке меню показывает его же, а не создаёт новое.
+        Window("ScreenWiper", id: "main") {
             ContentView()
                 .environmentObject(monitor)
                 .frame(minWidth: 1000, minHeight: 660)
@@ -22,4 +24,9 @@ struct ScreenWiperApp: App {
             Text(monitor.menuTitle)
         }
     }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// С одним окном macOS завершает приложение, когда его закрывают. Нам нужно остаться в строке меню.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }

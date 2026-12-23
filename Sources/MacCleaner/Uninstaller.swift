@@ -69,6 +69,7 @@ enum AppScanner {
         var out: [AppInfo] = []
         for u in FS.children(trash) where u.pathExtension == "app" {
             guard let id = Bundle(url: u)?.bundleIdentifier, !id.hasPrefix("com.apple."),
+                  id != Bundle.main.bundleIdentifier,
                   !installed.contains(id.lowercased()) else { continue }
             let app = AppInfo(url: u, name: u.deletingPathExtension().lastPathComponent, bundleID: id)
             if !leftovers(for: app, includeApp: false).isEmpty { out.append(app) }

@@ -182,43 +182,24 @@ struct HistoryView: View {
                 .buttonStyle(InkButton(kind: .outline))
             }
 
-            if let s = status {
-                Text(s)
-                    .font(Theme.label(12))
-                    .foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 12)
-                    .overlay(alignment: .leading) { Capsule().fill(Theme.accent).frame(width: 3) }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 12)
-            }
+            if let s = status { StatusNote(text: s) }
 
             if history.records.isEmpty {
                 EmptyState(text: L("Пока ничего не удалялось"), icon: "clock.arrow.circlepath")
             } else {
-                List {
-                    ForEach(history.records) { r in
-                        HistoryRow(record: r, canRestore: history.canRestore(r)) {
-                            status = history.restore(r) ?? L("Возвращено: {0}", FS.prettyPath(URL(fileURLWithPath: r.original)))
+                CardScroll {
+                    GroupCard(title: L("Убрано в Корзину"), detail: L("Записей: {0}", history.records.count)) {
+                        ForEach(history.records) { r in
+                            RowLine()
+                            HistoryRow(record: r, canRestore: history.canRestore(r)) {
+                                status = history.restore(r) ?? L("Возвращено: {0}", FS.prettyPath(URL(fileURLWithPath: r.original)))
+                            }
                         }
-                        .listRowSeparatorTint(Theme.hair)
-                        .listRowBackground(Theme.paper)
                     }
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .background(Theme.paper)
-
-                HStack {
-                    Text(L("Записей: {0}", history.records.count)).font(Theme.label(11)).foregroundStyle(Theme.muted)
-                    Spacer()
                     Button(L("Очистить историю")) { confirmForget = true }
                         .buttonStyle(LinkText())
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .padding(.horizontal, 32)
-                .padding(.vertical, 12)
-                .overlay(alignment: .top) { Rectangle().fill(Theme.hair).frame(height: 0.5) }
             }
         }
         .confirmationDialog(L("Очистить историю?"), isPresented: $confirmForget) {
@@ -240,32 +221,29 @@ struct HistoryRow: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
-                    Text(url.lastPathComponent).font(.system(size: 13)).foregroundStyle(Theme.ink).lineLimit(1)
-                    Text(record.source.uppercased())
-                        .font(.system(size: 8.5, weight: .medium)).tracking(0.8)
-                        .padding(.horizontal, 5).padding(.vertical, 2)
-                        .foregroundStyle(Theme.muted)
-                        .overlay(Rectangle().stroke(Theme.hair, lineWidth: 0.75))
+                    Text(url.lastPathComponent).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Theme.ink).lineLimit(1)
+                    Pill(text: record.source, fg: Theme.muted, bg: Theme.mist)
                 }
                 Text(FS.prettyPath(url.deletingLastPathComponent()))
-                    .font(Theme.label(10.5)).foregroundStyle(Theme.muted)
+                    .font(Theme.label(11.5)).foregroundStyle(Theme.muted)
                     .lineLimit(1).truncationMode(.middle)
                 Text(record.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(appLocale)))
-                    .font(Theme.label(10.5)).foregroundStyle(Theme.muted)
+                    .font(Theme.label(11.5)).foregroundStyle(Theme.muted)
             }
             Spacer()
-            Text(formatBytes(record.size)).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.ink)
+            Text(formatBytes(record.size)).font(Theme.strong(12.5)).foregroundStyle(Theme.ink).monospacedDigit()
             if record.restored {
-                Text(L("Возвращено")).font(Theme.label(11)).foregroundStyle(Theme.muted).frame(width: 90)
+                Text(L("Возвращено")).font(Theme.label(11.5)).foregroundStyle(Theme.muted).frame(width: 100)
             } else if canRestore {
                 Button(L("Вернуть"), action: restore)
                     .buttonStyle(InkButton(kind: .outline))
-                    .frame(width: 90)
+                    .frame(width: 100)
             } else {
-                Text(L("Корзина очищена")).font(Theme.label(11)).foregroundStyle(Theme.muted).frame(width: 90)
+                Text(L("Корзина очищена")).font(Theme.label(11.5)).foregroundStyle(Theme.muted).frame(width: 100)
             }
         }
-        .padding(.vertical, 5)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
         .contextMenu {
             if canRestore, let t = record.trashed {
                 Button(L("Показать в Корзине")) { revealInFinder(URL(fileURLWithPath: t)) }

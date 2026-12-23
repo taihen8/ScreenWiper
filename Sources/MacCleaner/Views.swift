@@ -326,71 +326,46 @@ struct CleanListView: View {
     var body: some View {
         VStack(spacing: 0) {
             ScreenHeader(title: title, subtitle: subtitle) {
-                Button { model.scan() } label: {
-                    Label(model.hasScanned ? L("Пересканировать") : L("Сканировать"), systemImage: "arrow.clockwise")
+                // Пока списка нет, кнопка одна — в центре экрана.
+                if !model.items.isEmpty {
+                    Button { model.scan() } label: {
+                        Label(L("Проверить ещё раз"), systemImage: "arrow.clockwise")
+                    }
+                    .buttonStyle(InkButton(kind: .outline))
+                    .keyboardShortcut("r")
+                    .disabled(model.isBusy)
                 }
-                .buttonStyle(InkButton(kind: model.hasScanned ? .outline : .primary))
-                .keyboardShortcut("r")
-                .disabled(model.isBusy)
             }
 
             if let extra { extra }
 
-            if let s = model.status {
-                HStack(spacing: 10) {
-                    Image(systemName: "info.circle").foregroundStyle(Theme.accent)
-                    Text(s)
-                        .font(Theme.label(12.5))
-                        .foregroundStyle(Theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.mintSoft))
-                .padding(.horizontal, 28)
-                .padding(.bottom, 10)
-            }
+            if let s = model.status { StatusNote(text: s) }
 
             if model.isBusy {
                 if model.isScanning {
-                    ScanBusyView(text: L("Сканирую…"), detail: model.progress) { model.cancelScan() }
+                    ScanBusyView(text: L("Проверяю…"), detail: model.progress) { model.cancelScan() }
                 } else {
                     BusyView(text: L("Работаю…"))
                 }
             } else if model.items.isEmpty {
-                EmptyState(text: model.hasScanned ? L("Чисто — нажми, чтобы проверить ещё раз") : L("Нажми, чтобы сканировать"),
+                EmptyState(text: model.hasScanned ? L("Здесь чисто") : L("Покажу, что можно убрать. Без твоего подтверждения ничего не удаляется."),
                            icon: model.hasScanned ? "checkmark.seal" : "magnifyingglass",
-                           button: model.hasScanned ? L("Пересканировать") : L("Сканировать")) { model.scan() }
+                           button: model.hasScanned ? L("Проверить ещё раз") : L("Проверить")) { model.scan() }
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 14) {
-                        ForEach(model.categories, id: \.self) { cat in
-                            categoryCard(cat)
-                        }
+                CardScroll {
+                    ForEach(model.categories, id: \.self) { cat in
+                        categoryCard(cat)
                     }
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 6)
-                    .padding(.bottom, 12)
                 }
 
                 let sel = model.selected
-                HStack(alignment: .center, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("ВЫБРАНО · {0}", sel.count))
-                            .font(.system(size: 10, weight: .bold, design: .rounded)).tracking(0.8).foregroundStyle(Theme.muted)
-                        Text(formatBytes(sel.totalSize)).font(Theme.title(22)).foregroundStyle(Theme.ink)
-                    }
+                BottomBar {
+                    BarTotal(caption: L("ВЫБРАНО · {0}", sel.count), value: formatBytes(sel.totalSize))
                     Spacer()
                     Button(model.action == .evict ? L("Что произойдёт и оставить в iCloud…") : L("Что произойдёт и удалить…")) { showSummary = true }
                         .buttonStyle(InkButton(kind: model.action == .evict ? .primary : .danger, large: true))
                         .disabled(sel.isEmpty)
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 12)
-                .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.card))
-                .shadow(color: .black.opacity(0.07), radius: 16, x: 0, y: -2)
-                .padding(.horizontal, 28)
-                .padding(.bottom, 14)
             }
         }
         .sheet(isPresented: $showSummary) { SummarySheet(model: model) }
@@ -412,7 +387,7 @@ struct CleanListView: View {
             .padding(.bottom, 8)
             ForEach(idx, id: \.self) { i in
                 let it = model.items[i]
-                Rectangle().fill(Theme.hair).frame(height: 0.5)
+                RowLine()
                 ItemRow(item: $model.items[i]) { model.exclude(it) }
             }
         }
@@ -609,7 +584,7 @@ struct UninstallerView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         if !trashed.isEmpty && query.isEmpty {
                             Text(L("УЖЕ В КОРЗИНЕ, ОСТАЛИСЬ ХВОСТЫ"))
-                                .font(.system(size: 9.5, weight: .medium)).tracking(1)
+                                .font(.system(size: 10, weight: .bold, design: .rounded)).tracking(0.8)
                                 .foregroundStyle(Theme.red)
                                 .padding(.leading, 14).padding(.top, 6).padding(.bottom, 4)
                             ForEach(trashed) { app in appRow(app) }
@@ -663,7 +638,7 @@ struct UninstallerView: View {
                 Capsule().fill(on ? Theme.accent : Color.clear).frame(width: 3, height: 20)
                 Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path))
                     .resizable().frame(width: 20, height: 20)
-                Text(app.name).font(.system(size: 12.5, weight: on ? .medium : .regular))
+                Text(app.name).font(.system(size: 13, weight: on ? .semibold : .regular, design: .rounded))
                     .foregroundStyle(on ? Theme.ink : Theme.ink.opacity(0.75))
                     .lineLimit(1)
                 Spacer()
@@ -679,7 +654,8 @@ struct UninstallerView: View {
 
     private func reloadApps() {
         DispatchQueue.global(qos: .userInitiated).async {
-            let list = AppScanner.installedApps()
+            // Себя не предлагаем: ScreenWiper удаляют обычным способом, из Finder.
+            let list = AppScanner.installedApps().filter { $0.bundleID != Bundle.main.bundleIdentifier }
             let inTrash = AppScanner.trashedApps()
             DispatchQueue.main.async { apps = list; trashed = inTrash }
         }
