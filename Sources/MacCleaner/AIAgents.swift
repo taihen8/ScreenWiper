@@ -42,6 +42,27 @@ enum AIAgentScanner {
         return entries.filter { !isLive($0.path) && $0.modified < newestLive }.map(\.path)
     }
 
+    /// Установленные версии целиком. Claude Code хранит новые в versions/bundles/<версия>/claude.app,
+    /// а в versions/<версия> лежит ссылка внутрь: такая ссылка — не версия, а спутник своей папки.
+    static func installed(in releases: URL) -> (units: [URL], links: [String: [URL]]) {
+        let root = releases.resolvingSymlinksInPath()
+        let bundles = root.appendingPathComponent("bundles")
+        func visible(_ dir: URL) -> [URL] { FS.children(dir).filter { !$0.lastPathComponent.hasPrefix(".") } }
+        func isLink(_ u: URL) -> Bool { (try? u.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true }
+
+        let top = visible(root).filter { $0.lastPathComponent != "bundles" }
+        let units = (top + visible(bundles)).filter { !isLink($0) }
+            .map { URL(fileURLWithPath: $0.path) }
+        var links: [String: [URL]] = [:]
+        for l in top where isLink(l) {
+            let target = l.resolvingSymlinksInPath().path
+            if let u = units.first(where: { target == $0.path || target.hasPrefix($0.path + "/") }) {
+                links[u.path, default: []].append(l)
+            }
+        }
+        return (units, links)
+    }
+
     /// Папка месяца Codex (2026/10) достаточно старая: закончилась хотя бы один полный месяц назад.
     static func isOldMonth(year: Int, month: Int, nowYear: Int, nowMonth: Int) -> Bool {
         (nowYear * 12 + nowMonth) - (year * 12 + month) >= 2
@@ -82,12 +103,11 @@ enum AIAgentScanner {
 
         // 1. Старые версии CLI
         for tool in tools(home: h) {
-            let entries = FS.children(tool.releases)
-                .filter { !$0.lastPathComponent.hasPrefix(".") }
-                .compactMap { u -> (path: String, modified: Date)? in
-                    guard let d = FS.modified(u) else { return nil }
-                    return (u.resolvingSymlinksInPath().path, d)
-                }
+            let (units, links) = installed(in: tool.releases)
+            let entries = units.compactMap { u -> (path: String, modified: Date)? in
+                guard let d = FS.modified(u) else { return nil }
+                return (u.path, d)
+            }
             guard entries.count > 1 else { continue }
             let live = tool.links.filter { FS.exists($0) }.map { $0.resolvingSymlinksInPath().path } + running
             for p in superseded(entries, live: live) {
@@ -95,6 +115,7 @@ enum AIAgentScanner {
                 add(u, "\(tool.name) · \(u.lastPathComponent)",
                     L("Старая версия {0}. Сейчас используется более новая, эту ничто не запускает.", tool.name),
                     .safe, true, .redownload)
+                if out.last?.url == u { out[out.count - 1].companions = links[p] ?? [] }
             }
         }
 

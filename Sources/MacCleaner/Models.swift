@@ -19,6 +19,8 @@ struct CleanItem: Identifiable, Hashable {
     var recovery: Recovery = .gone
     /// Файл может делить данные на диске с другим (клон APFS): удаление может не освободить место.
     var mayShareSpace = false
+    /// Мелкие спутники (например, ссылка на удаляемую версию): уходят в Корзину вместе с пунктом.
+    var companions: [URL] = []
 }
 
 extension Array where Element == CleanItem {

@@ -25,6 +25,29 @@ import Foundation
         #expect(AIAgentScanner.superseded(list, live: ["/v/100"]).isEmpty)
     }
 
+    /// Новая раскладка Claude Code: versions/<v> — ссылка внутрь versions/bundles/<v>/claude.app.
+    @Test func bundledVersionsAreOfferedWhole() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("sw-ai-" + UUID().uuidString).resolvingSymlinksInPath()
+        defer { try? fm.removeItem(at: root) }
+        for v in ["2", "3"] {
+            let bin = root.appendingPathComponent("bundles/\(v)/claude.app/Contents/MacOS")
+            try fm.createDirectory(at: bin, withIntermediateDirectories: true)
+            try Data("x".utf8).write(to: bin.appendingPathComponent("claude"))
+            try fm.createSymbolicLink(at: root.appendingPathComponent(v), withDestinationURL: bin.appendingPathComponent("claude"))
+        }
+        try Data("x".utf8).write(to: root.appendingPathComponent("1"))   // старая раскладка: просто файл
+
+        let (units, links) = AIAgentScanner.installed(in: root)
+        let base = root.path
+        #expect(Set(units.map(\.path)) == [base + "/1", base + "/bundles/2", base + "/bundles/3"])
+        #expect(links[base + "/bundles/2"]?.map(\.lastPathComponent) == ["2"])
+
+        let live = root.appendingPathComponent("3").resolvingSymlinksInPath().path
+        let dates = units.map { (path: $0.path, modified: Date(timeIntervalSince1970: Double($0.lastPathComponent)! * 1000)) }
+        #expect(Set(AIAgentScanner.superseded(dates, live: [live])) == [base + "/1", base + "/bundles/2"])
+    }
+
     @Test func recentCodexMonthsAreKept() {
         #expect(!AIAgentScanner.isOldMonth(year: 2026, month: 12, nowYear: 2027, nowMonth: 1))
         #expect(AIAgentScanner.isOldMonth(year: 2026, month: 11, nowYear: 2027, nowMonth: 1))

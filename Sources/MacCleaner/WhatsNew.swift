@@ -159,7 +159,7 @@ struct WhatsNewSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxHeight: 360)
+            .frame(maxHeight: 460)
 
             HStack {
                 Button(L("Все изменения")) {
