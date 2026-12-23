@@ -53,7 +53,29 @@
 
 Версия с пометкой **Latest** — стабильная, с пометкой **Pre-release** — новая, ещё в проверке.
 
-Сборка подписана ad-hoc, без нотаризации Apple, поэтому при первом запуске macOS её заблокирует. Открой так: правый клик по приложению → «Открыть» → «Открыть». Если не помогло: **Системные настройки → Конфиденциальность и безопасность → «Всё равно открыть»**.
+### Первый запуск
+
+ScreenWiper пока не подписан платным сертификатом Apple, поэтому при первом запуске macOS покажет предупреждение, что не может проверить приложение. Это нормально, разрешить запуск нужно всего один раз:
+
+1. Открой ScreenWiper. В окне с предупреждением нажми **«Готово»**.
+2. Открой **Системные настройки → Конфиденциальность и безопасность**.
+3. Пролистай вниз до строки про ScreenWiper и нажми **«Всё равно открыть»**.
+4. Введи пароль от Mac (или используй Touch ID) и подтверди запуск.
+
+Дальше ScreenWiper открывается как обычно. На macOS 13–14 можно и короче: правый клик по приложению → «Открыть» → «Открыть».
+
+<details>
+<summary>First launch (English)</summary>
+
+ScreenWiper isn't signed with a paid Apple certificate yet, so on first launch macOS warns that it can't verify the app. That's expected, and you only need to allow it once:
+
+1. Open ScreenWiper. In the warning window, click **Done**.
+2. Open **System Settings → Privacy & Security**.
+3. Scroll down to the line about ScreenWiper and click **Open Anyway**.
+4. Enter your Mac password (or use Touch ID) and confirm.
+
+From then on it opens like any other app. On macOS 13–14 there's a shortcut: right-click the app → Open → Open.
+</details>
 
 ## Сборка из исходников
 
