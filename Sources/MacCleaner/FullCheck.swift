@@ -16,6 +16,8 @@ final class FullCheckModel: ObservableObject {
     /// Сводная корзина для кнопки «Очистить безопасное».
     let combined = ScanModel(source: L("Общая проверка"), scanner: { [] })
     private var queue: [Section] = []
+    /// Проверка дошла до конца (не отменена).
+    var onCompleted: (() -> Void)?
 
     init() {
         // После общей очистки убрать удалённое и из самих разделов.
@@ -49,6 +51,7 @@ final class FullCheckModel: ObservableObject {
             current = nil
             running = false
             objectWillChange.send()
+            if !cancelled { onCompleted?() }
             return
         }
         let s = queue.removeFirst()

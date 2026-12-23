@@ -48,11 +48,13 @@ enum DuplicateScanner {
                     let sorted = group.sorted(by: keepFirst)
                     let original = sorted[0]
                     for copy in sorted.dropFirst() {
+                        let shares = (try? copy.resourceValues(forKeys: [.mayShareFileContentKey]).mayShareFileContent) == true
                         out.append(CleanItem(
                             url: copy, title: copy.lastPathComponent, size: size,
                             category: L("Копии: {0}", original.lastPathComponent),
-                            effect: L("Побайтно совпадает с {0}. Оригинал остаётся на месте.", FS.prettyPath(original)),
-                            risk: .safe, selected: true, recovery: .copyKept))
+                            effect: L("Побайтно совпадает с {0}. Оригинал остаётся на месте.", FS.prettyPath(original))
+                                + (shares ? L(" Копия может делить данные с другим файлом на диске, тогда место почти не освободится.") : ""),
+                            risk: .safe, selected: !shares, recovery: .copyKept, mayShareSpace: shares))
                     }
                 }
             }

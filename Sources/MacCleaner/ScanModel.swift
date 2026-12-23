@@ -165,6 +165,7 @@ final class ScanModel: ObservableObject {
                 do {
                     try Trash.move(it.url, size: it.size, source: source)
                     done.append(it)
+                    for c in it.companions { try? Trash.move(c, size: 0, source: source) }
                 } catch let e as GuardError {
                     failed.append("\(it.title) (\(e.reason))")
                 } catch {

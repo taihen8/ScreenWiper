@@ -16,7 +16,9 @@ enum Guard {
          home + "/Library", home + "/Library/Application Support", home + "/Library/Caches",
          home + "/Library/Containers", home + "/Library/Group Containers", home + "/Library/Logs",
          home + "/Library/Preferences", home + "/Library/LaunchAgents", home + "/Library/Developer",
-         home + "/Library/Mobile Documents", home + "/.Trash", home + "/.cache", home + "/.config", home + "/.local"]
+         home + "/Library/Mobile Documents", home + "/.Trash", home + "/.cache", home + "/.config", home + "/.local",
+         home + "/.local/share", home + "/.claude", home + "/.claude/projects", home + "/.codex", home + "/.codex/sessions",
+         home + "/.cursor"]
     }
 
     /// Облачные папки: удаление отсюда удаляет файл и в облаке.
@@ -38,6 +40,10 @@ enum Guard {
             home + "/Library/Contacts", home + "/Library/Notes", home + "/Library/Accounts",
             home + "/Music/Music", home + "/Music/iTunes", home + "/Music/GarageBand",
             home + "/Music/Logic", home + "/Music/Audio Music Apps",
+            // настройки, ключи и память ИИ-агентов
+            home + "/.claude.json", home + "/.claude/settings.json", home + "/.claude/settings.local.json",
+            home + "/.claude/.credentials.json", home + "/.claude/CLAUDE.md", home + "/.claude/memory",
+            home + "/.codex/auth.json", home + "/.codex/config.toml", home + "/.codex/AGENTS.md", home + "/.codex/memories",
             home + "/.ssh", home + "/.gnupg", home + "/.aws", home + "/.kube",
         ]
     }
@@ -65,6 +71,13 @@ enum Guard {
         }
         for tree in protectedTrees(home: home) where path == tree || path.hasPrefix(tree + "/") {
             return L("Защищённая папка: системные или личные данные")
+        }
+
+        // Папка проекта Claude Code целиком (внутри может быть память) и сама память. Отдельные переписки — можно.
+        let projects = home + "/.claude/projects/"
+        if path.hasPrefix(projects) {
+            let parts = path.dropFirst(projects.count).split(separator: "/")
+            if parts.count == 1 || parts.contains("memory") { return L("Защищённая папка: системные или личные данные") }
         }
 
         // Облачные клиенты прямо в домашней папке: ~/OneDrive - Company, ~/Proton Drive - name…

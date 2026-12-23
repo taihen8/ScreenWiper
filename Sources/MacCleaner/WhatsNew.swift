@@ -18,7 +18,17 @@ enum WhatsNew {
 
     /// Новые версии сверху.
     static let releases: [Release] = [
-        Release(version: "1.3.1", items: [
+        Release(version: "1.4.0", items: [
+            Item(icon: "chart.line.uptrend.xyaxis", title: "Что выросло",
+                 text: "Показывает, какие папки стали больше с прошлой проверки."),
+            Item(icon: "terminal", title: "Следы ИИ-агентов",
+                 text: "Старые версии и логи Claude Code, Codex и Cursor. Переписки видны, но никогда не отмечаются сами."),
+            Item(icon: "cpu", title: "Приложения для Intel",
+                 text: "Какие приложения перестанут запускаться в macOS 28 и как убрать их вместе с хвостами."),
+            Item(icon: "square.on.square", title: "Честный размер дубликатов",
+                 text: "Копии, удаление которых может не освободить место, помечены «до» и не отмечаются сами."),
+            Item(icon: "arrow.down.circle", title: "Проверка новой версии",
+                 text: "Кнопка в Настройках. Автопроверка выключена, пока ты сам её не включишь."),
             Item(icon: "paintpalette", title: "Один стиль везде",
                  text: "Редкие приложения, Desktop Wiper, История и Карта диска теперь выглядят как остальные разделы."),
             Item(icon: "textformat.size", title: "Текст легче читать",
@@ -153,7 +163,7 @@ struct WhatsNewSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxHeight: 360)
+            .frame(maxHeight: 460)
 
             HStack {
                 Button(L("Все изменения")) {

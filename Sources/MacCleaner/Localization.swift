@@ -110,6 +110,8 @@ struct SettingsView: View {
             Rectangle().fill(Theme.hair).frame(height: 0.5)
             ExclusionsEditor()
             Rectangle().fill(Theme.hair).frame(height: 0.5)
+            UpdateSettings()
+            Rectangle().fill(Theme.hair).frame(height: 0.5)
             HStack {
                 Text(WhatsNew.appVersion.map { "ScreenWiper \($0)" } ?? "ScreenWiper")
                     .foregroundStyle(Theme.muted)
@@ -129,7 +131,7 @@ struct SettingsView: View {
 
 enum Translations {
     /// Все переводы: базовые и из LocalizationExtra.swift.
-    static let table: [String: [String]] = base.merging(extra) { old, _ in old }
+    static let table: [String: [String]] = base.merging(extra) { old, _ in old }.merging(v14) { old, _ in old }
 
     // ключ: [en, de, es, uk]
     static let base: [String: [String]] = [
