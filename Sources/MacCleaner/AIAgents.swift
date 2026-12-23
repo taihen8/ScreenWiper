@@ -124,7 +124,7 @@ enum AIAgentScanner {
         let codexOn = running.contains { $0.contains("/.codex/") || $0.hasSuffix("/codex") }
         for (name, path, on) in [("Claude Code", ".claude/debug", claudeOn), ("Codex", ".codex/log", codexOn)] {
             add(h.appendingPathComponent(path), L("{0} · отладочные логи", name),
-                on ? L("Сейчас {0} запущен — закрой его перед очисткой. Это журналы его работы.", name)
+                on ? L("Сейчас {0} запущен — закрой его перед очисткой.", name)
                    : L("Журналы работы {0}. Нужны только для разбора сбоев, создаются заново.", name),
                 on ? .caution : .safe, !on, .rebuilds)
         }
