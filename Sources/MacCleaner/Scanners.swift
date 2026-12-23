@@ -95,6 +95,9 @@ enum JunkScanner {
             }
         }
 
+        // 3в. Старые версии, логи и переписки ИИ-агентов
+        out += AIAgentScanner.scan()
+
         for dir in FS.children(h.appendingPathComponent(".cache")) where !["huggingface", "lm-studio"].contains(dir.lastPathComponent) {
             add(dir, "~/.cache/" + dir.lastPathComponent, L("Разработка"),
                 L("Кэш CLI-утилиты. Внимание: здесь могут лежать скачанные модели ИИ (huggingface и т.п.) — придётся качать заново."),

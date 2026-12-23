@@ -149,7 +149,7 @@ private struct SectionCard: View {
                     if model.isScanning || (isCurrent && !model.hasScanned) {
                         ProgressView().controlSize(.small)
                     } else if model.hasScanned {
-                        Text(formatBytes(model.items.totalSize))
+                        Text(formatBytes(model.items.reliableSize))
                             .font(Theme.strong(13)).foregroundStyle(Theme.ink).monospacedDigit()
                     }
                 }

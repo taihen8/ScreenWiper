@@ -17,10 +17,18 @@ struct CleanItem: Identifiable, Hashable {
     var selected: Bool
     /// Что будет, если удалить. По умолчанию — самое осторожное: «не вернуть».
     var recovery: Recovery = .gone
+    /// Файл может делить данные на диске с другим (клон APFS): удаление может не освободить место.
+    var mayShareSpace = false
 }
 
 extension Array where Element == CleanItem {
     var totalSize: Int64 { reduce(0) { $0 + $1.size } }
+    /// Место, которое точно освободится: без клонов APFS.
+    var reliableSize: Int64 { reduce(0) { $0 + ($1.mayShareSpace ? 0 : $1.size) } }
+    /// Размер для показа: «до 1,2 ГБ», если среди файлов есть клоны.
+    var sizeText: String {
+        contains(where: \.mayShareSpace) ? L("до {0}", formatBytes(totalSize)) : formatBytes(totalSize)
+    }
 }
 
 func formatBytes(_ b: Int64) -> String {

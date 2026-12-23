@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 enum Pane: String, CaseIterable, Identifiable {
-    case monitor, junk, systemData, messengers, clutter, dev, large, duplicates, icloud, apps, uninstall, disk, startup, history, wiper
+    case monitor, junk, systemData, messengers, clutter, dev, large, duplicates, icloud, apps, intel, uninstall, disk, growth, startup, history, wiper
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -17,8 +17,10 @@ enum Pane: String, CaseIterable, Identifiable {
         case .icloud: return "iCloud Drive"
         case .history: return L("История")
         case .apps: return L("Редкие приложения")
+        case .intel: return L("Приложения для Intel")
         case .uninstall: return L("Деинсталлятор")
         case .disk: return L("Карта диска")
+        case .growth: return L("Что выросло")
         case .startup: return L("Автозагрузка")
         case .wiper: return "Desktop Wiper"
         }
@@ -36,8 +38,10 @@ enum Pane: String, CaseIterable, Identifiable {
         case .icloud: return "icloud"
         case .history: return "clock.arrow.circlepath"
         case .apps: return "square.grid.2x2"
+        case .intel: return "cpu"
         case .uninstall: return "xmark.app"
         case .disk: return "chart.pie"
+        case .growth: return "chart.line.uptrend.xyaxis"
         case .startup: return "power"
         case .wiper: return "menubar.dock.rectangle"
         }
@@ -80,8 +84,8 @@ enum NavGroup: CaseIterable {
     var panes: [Pane] {
         switch self {
         case .cleanup: return [.junk, .systemData, .messengers, .clutter, .large, .duplicates, .icloud, .dev]
-        case .apps: return [.apps, .uninstall, .startup]
-        case .tidy: return [.wiper, .disk]
+        case .apps: return [.apps, .intel, .uninstall, .startup]
+        case .tidy: return [.wiper, .disk, .growth]
         }
     }
 }
@@ -105,6 +109,8 @@ struct ContentView: View {
     @StateObject private var wiper = DesktopWiperModel()
     @StateObject private var fullCheck = FullCheckModel()
     @StateObject private var rareApps = RareAppsModel()
+    @StateObject private var intelApps = IntelAppsModel()
+    @StateObject private var growth = GrowthModel()
     @State private var whatsNew: [WhatsNew.Release] = []
     @AppStorage("appLanguage") private var language = AppLanguage.system.rawValue
     @AppStorage("appTheme") private var theme = AppTheme.system.rawValue
@@ -123,7 +129,8 @@ struct ContentView: View {
                 case .monitor: HomeView(check: fullCheck)
                 case .junk:
                     CleanListView(model: junk, title: L("Мусор"),
-                                  subtitle: L("Кэши, логи, кэши разработки, временные файлы и хвосты удалённых приложений."))
+                                  subtitle: L("Кэши, логи, кэши разработки, временные файлы и хвосты удалённых приложений."),
+                                  extra: AnyView(CursorDatabaseHint()))
                 case .systemData:
                     CleanListView(model: systemData, title: L("Системные данные"),
                                   subtitle: L("Из чего складываются «Системные данные» в Настройках → Хранилище: бэкапы iPhone, прошивки, снимки Time Machine, кэши."),
@@ -148,13 +155,16 @@ struct ContentView: View {
                                   subtitle: L("Файлы из iCloud Drive, которые лежат на Mac, но не открывались 60+ дней. Можно оставить их только в облаке: ничего не удаляется, файл скачается снова, когда ты его откроешь."))
                 case .history: HistoryView()
                 case .apps: RareAppsView(model: rareApps)
+                case .intel: IntelAppsView(model: intelApps)
                 case .uninstall: UninstallerView()
                 case .disk: DiskView()
+                case .growth: GrowthView(model: growth)
                 case .startup:
                     CleanListView(model: startup, title: L("Автозагрузка"),
                                   subtitle: L("Фоновые агенты из ~/Library/LaunchAgents. Объекты входа — в Системных настройках → Основные."))
                 case .wiper: DesktopWiperView(model: wiper)
                 }
+                UpdateBanner()
                 FullDiskAccessBanner()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -173,6 +183,8 @@ struct ContentView: View {
                     .init(pane: .duplicates, model: duplicates), .init(pane: .icloud, model: icloud),
                     .init(pane: .dev, model: dev),
                 ]
+                fullCheck.onCompleted = { growth.measureAfterCheck() }
+                UpdateCheck.shared.checkAtLaunch()
             }
         }
         .onChange(of: theme) { t in (AppTheme(rawValue: t) ?? .system).apply() }
@@ -228,6 +240,11 @@ struct Sidebar: View {
             }
             Spacer(minLength: 8)
             VStack(alignment: .leading, spacing: 1) {
+                Button { ScreenWipe.shared.start() } label: {
+                    label(icon: "display", title: L("Протереть экран"), on: false) { EmptyView() }
+                }
+                .buttonStyle(.plain)
+                .help(L("Чёрный экран на всех мониторах, чтобы стереть пыль. Выход — Esc."))
                 row(.history)
                 Button { showSettings.toggle() } label: {
                     label(icon: "gearshape", title: L("Настройки"), on: false) { EmptyView() }
@@ -277,7 +294,7 @@ private struct SidebarSize: View {
         if model.isScanning {
             ProgressView().controlSize(.mini)
         } else if model.hasScanned && !model.items.isEmpty {
-            Text(formatBytes(model.items.totalSize))
+            Text(formatBytes(model.items.reliableSize))
                 .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(Theme.muted)
                 .monospacedDigit()
@@ -378,7 +395,7 @@ struct CleanListView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("ВЫБРАНО · {0}", sel.count))
                             .font(.system(size: 10, weight: .bold, design: .rounded)).tracking(0.8).foregroundStyle(Theme.muted)
-                        Text(formatBytes(sel.totalSize)).font(Theme.title(22)).foregroundStyle(Theme.ink)
+                        Text(sel.sizeText).font(Theme.title(22)).foregroundStyle(Theme.ink)
                     }
                     Spacer()
                     Button(model.action == .evict ? L("Что произойдёт и оставить в iCloud…") : L("Что произойдёт и удалить…")) { showSummary = true }
@@ -405,7 +422,7 @@ struct CleanListView: View {
                 Spacer()
                 Button(L("все")) { model.setAll(true, category: cat) }.buttonStyle(LinkText())
                 Button(L("ничего")) { model.setAll(false, category: cat) }.buttonStyle(LinkText())
-                Text("\(idx.count) · \(formatBytes(idx.map { model.items[$0] }.totalSize))")
+                Text("\(idx.count) · \(idx.map { model.items[$0] }.sizeText)")
                     .font(Theme.label(12)).foregroundStyle(Theme.muted).monospacedDigit()
                     .padding(.leading, 6)
             }
@@ -437,7 +454,7 @@ struct ItemRow: View {
                 Spacer(minLength: 8)
                 RecoveryBadge(recovery: item.recovery)
                 RiskBadge(risk: item.risk)
-                Text(formatBytes(item.size))
+                Text([item].sizeText)
                     .font(.system(size: 12.5, weight: .semibold, design: .rounded)).foregroundStyle(Theme.ink)
                     .monospacedDigit()
                     .frame(minWidth: 64, alignment: .trailing)
@@ -487,7 +504,7 @@ struct SummarySheet: View {
                     Text(L("Что произойдёт")).font(Theme.title(24)).foregroundStyle(Theme.ink)
                     Text(model.action == .evict
                          ? L("Оставить только в iCloud: {0} объектов · {1}", sel.count, formatBytes(sel.totalSize))
-                         : L("В Корзину: {0} объектов · {1}", sel.count, formatBytes(sel.totalSize)))
+                         : L("В Корзину: {0} объектов · {1}", sel.count, sel.sizeText))
                         .font(Theme.label(13)).foregroundStyle(Theme.muted)
                 }
                 Spacer()
@@ -518,7 +535,7 @@ struct SummarySheet: View {
                                 }
                             }
                             Spacer()
-                            Text(formatBytes(items.totalSize))
+                            Text(items.sizeText)
                                 .font(Theme.strong(12.5)).foregroundStyle(Theme.ink).monospacedDigit()
                         }
                         .padding(12)
@@ -681,7 +698,15 @@ struct UninstallerView: View {
         DispatchQueue.global(qos: .userInitiated).async {
             let list = AppScanner.installedApps()
             let inTrash = AppScanner.trashedApps()
-            DispatchQueue.main.async { apps = list; trashed = inTrash }
+            DispatchQueue.main.async {
+                apps = list
+                trashed = inTrash
+                // Переход из «Приложений для Intel»: сразу открыть нужное приложение.
+                if let path = UninstallRequest.pending {
+                    UninstallRequest.pending = nil
+                    if let app = list.first(where: { $0.url.path == path }) { selection = app }
+                }
+            }
         }
     }
 }
@@ -703,6 +728,7 @@ struct MenuBarView: View {
             NSApp.activate(ignoringOtherApps: true)
             openWindow(id: "main")
         }
+        Button(L("Протереть экран")) { ScreenWipe.shared.start() }
         Button(L("Выйти")) { NSApp.terminate(nil) }.keyboardShortcut("q")
     }
 }
