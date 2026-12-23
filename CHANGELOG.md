@@ -14,6 +14,10 @@
 ### Изменено
 - **Дубликаты**: копии, которые могут делить данные на диске с другим файлом (клоны APFS), показывают размер «до …», не отмечаются заранее и не входят в сумму раздела.
 - **Жёсткая защита** теперь закрывает настройки, ключи и память Claude Code и Codex.
+
+## [1.3.1] — 2026-12-24
+
+### Изменено
 - «Редкие приложения», Desktop Wiper, «История», «Карта диска» и сводка «Системных данных» приведены к стилю Warm Mint: карточки, один шрифт, одинаковые отступы и нижняя панель.
 - Кнопки, ссылки, метки и мелкий текст стали контрастнее: не ниже 4,5:1 (WCAG AA).
 - Проверка везде называется **«Проверить»**, и до первой проверки на экране одна кнопка вместо двух.
@@ -76,7 +80,8 @@
 - Языки: English, Deutsch, Español, Українська, Русский (по умолчанию язык системы, иначе English).
 - Светлая и тёмная тема.
 
-[Unreleased]: https://github.com/taihen8/ScreenWiper/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/taihen8/ScreenWiper/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/taihen8/ScreenWiper/releases/tag/v1.3.1
 [1.3.0]: https://github.com/taihen8/ScreenWiper/releases/tag/v1.3.0
 [1.2.0]: https://github.com/taihen8/ScreenWiper/releases/tag/v1.2.0
 [1.1.0]: https://github.com/taihen8/ScreenWiper/releases/tag/v1.1.0
