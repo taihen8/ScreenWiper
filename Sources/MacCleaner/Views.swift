@@ -671,9 +671,9 @@ struct MenuBarView: View {
     @AppStorage("appLanguage") private var language = AppLanguage.system.rawValue
 
     var body: some View {
-        Text("CPU: \(Int(monitor.cpu * 100))%")
+        Text("CPU: \(Int((monitor.cpu * 100).rounded()))%")
         Text("RAM: \(formatBytes(Int64(monitor.memUsed))) / \(formatBytes(Int64(monitor.memTotal)))")
-        Text(L("Диск свободно: {0}", formatBytes(monitor.diskFree)))
+        Text(L("Диск свободно: {0}", formatBytes(monitor.disk.free)))
         Divider()
         Button(L("Открыть ScreenWiper")) {
             NSApp.activate(ignoringOtherApps: true)

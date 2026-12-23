@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Главная: свободное место, одна большая кнопка и карточки разделов
 
 struct HomeView: View {
-    @EnvironmentObject var monitor: SystemMonitor
+    @ObservedObject private var disk = SystemMonitor.shared.disk
     @ObservedObject var check: FullCheckModel
     @ObservedObject private var combined: ScanModel
     @State private var showSummary = false
@@ -18,11 +18,7 @@ struct HomeView: View {
     var body: some View {
         VStack(spacing: 0) {
             ScreenHeader(title: L("Главная"), subtitle: L("ScreenWiper всегда показывает, что будет, до переноса в Корзину.")) {
-                HStack(spacing: 8) {
-                    chip(dot: monitor.cpu > 0.85 ? Theme.danger : Theme.mint, text: L("ЦП {0}%", Int(monitor.cpu * 100)))
-                    chip(dot: monitor.memFraction > 0.85 ? Theme.danger : Theme.mint,
-                         text: L("ОЗУ {0} / {1}", formatBytes(Int64(monitor.memUsed)), formatBytes(Int64(monitor.memTotal))))
-                }
+                LoadChips()
             }
 
             ScrollView {
@@ -49,15 +45,15 @@ struct HomeView: View {
     private var hero: some View {
         VStack(spacing: 14) {
             ZStack {
-                RingGauge(value: monitor.diskTotal == 0 ? 0 : Double(monitor.diskFree) / Double(monitor.diskTotal))
+                RingGauge(value: disk.total == 0 ? 0 : Double(disk.free) / Double(disk.total))
                 VStack(spacing: 2) {
-                    Text(formatBytes(monitor.diskFree)).font(Theme.title(24)).foregroundStyle(Theme.ink).monospacedDigit()
+                    Text(formatBytes(disk.free)).font(Theme.title(24)).foregroundStyle(Theme.ink).monospacedDigit()
                     Text(L("свободно")).font(Theme.label(12)).foregroundStyle(Theme.muted)
                 }
             }
             .frame(width: 150, height: 150)
 
-            Text(L("Всего на диске {0}", formatBytes(monitor.diskTotal)))
+            Text(L("Всего на диске {0}", formatBytes(disk.total)))
                 .font(Theme.label(12.5)).foregroundStyle(Theme.muted)
 
             if check.running {
@@ -113,6 +109,19 @@ struct HomeView: View {
         .shadow(color: .black.opacity(0.07), radius: 16, x: 0, y: -2)
         .padding(.horizontal, 28)
         .padding(.bottom, 14)
+    }
+}
+
+/// Процессор и память. Отдельный вид, чтобы раз в 2 секунды обновлялся только он.
+private struct LoadChips: View {
+    @EnvironmentObject var monitor: SystemMonitor
+
+    var body: some View {
+        HStack(spacing: 8) {
+            chip(dot: monitor.cpu > 0.85 ? Theme.danger : Theme.mint, text: L("ЦП {0}%", Int((monitor.cpu * 100).rounded())))
+            chip(dot: monitor.memFraction > 0.85 ? Theme.danger : Theme.mint,
+                 text: L("ОЗУ {0} / {1}", formatBytes(Int64(monitor.memUsed)), formatBytes(Int64(monitor.memTotal))))
+        }
     }
 
     private func chip(dot: Color, text: String) -> some View {

@@ -3,7 +3,8 @@ import SwiftUI
 @main
 struct ScreenWiperApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var monitor = SystemMonitor()
+    // Не @StateObject: иначе всё окно пересоздаётся при каждом обновлении процессора.
+    private let monitor = SystemMonitor.shared
 
     var body: some Scene {
         // Одно окно: «Открыть ScreenWiper» в строке меню показывает его же, а не создаёт новое.
@@ -21,9 +22,14 @@ struct ScreenWiperApp: App {
         MenuBarExtra {
             MenuBarView().environmentObject(monitor)
         } label: {
-            Text(monitor.menuTitle)
+            MenuBarLabel(monitor: monitor)
         }
     }
+}
+
+private struct MenuBarLabel: View {
+    @ObservedObject var monitor: SystemMonitor
+    var body: some View { Text(monitor.menuTitle) }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
