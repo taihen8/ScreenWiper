@@ -1,4 +1,4 @@
-// Переводы для функций версии 1.4: ИИ-агенты, Intel-приложения, «Что выросло», протирка экрана, обновления.
+// Переводы для функций версии 1.4: ИИ-агенты, Intel-приложения, «Что выросло», обновления.
 // Формат как в Localization.swift: ключ — русская строка, значения — [en, de, es, uk].
 
 extension Translations {
@@ -43,12 +43,6 @@ extension Translations {
         "Новое": ["New", "Neu", "Nuevo", "Нове"],
         "сейчас {0}": ["now {0}", "jetzt {0}", "ahora {0}", "зараз {0}"],
 
-        // Протереть экран
-        "Протереть экран": ["Wipe the screen", "Bildschirm putzen", "Limpiar la pantalla", "Протерти екран"],
-        "Чёрный экран на всех мониторах, чтобы стереть пыль. Выход — Esc.": ["A black screen on every display so you can wipe off the dust. Press Esc to exit.", "Schwarzer Bildschirm auf allen Monitoren zum Staubwischen. Beenden mit Esc.", "Pantalla negra en todos los monitores para quitar el polvo. Pulsa Esc para salir.", "Чорний екран на всіх моніторах, щоб стерти пил. Вихід — Esc."],
-        "Можно протирать экран": ["You can wipe the screen now", "Du kannst den Bildschirm jetzt putzen", "Ya puedes limpiar la pantalla", "Можна протирати екран"],
-        "Esc — выйти. Через 3 минуты экран вернётся сам.": ["Press Esc to exit. The screen comes back by itself after 3 minutes.", "Mit Esc beenden. Nach 3 Minuten kommt der Bildschirm von selbst zurück.", "Pulsa Esc para salir. La pantalla vuelve sola a los 3 minutos.", "Esc — вийти. Через 3 хвилини екран повернеться сам."],
-
         // Обновления
         "Обновления": ["Updates", "Updates", "Actualizaciones", "Оновлення"],
         "Проверить обновления": ["Check for updates", "Nach Updates suchen", "Buscar actualizaciones", "Перевірити оновлення"],
@@ -65,7 +59,6 @@ extension Translations {
         "Показывает, какие папки стали больше с прошлой проверки.": ["Shows which folders got bigger since the last check.", "Zeigt, welche Ordner seit der letzten Prüfung größer geworden sind.", "Muestra qué carpetas han crecido desde la última revisión.", "Показує, які папки стали більшими з минулої перевірки."],
         "Старые версии и логи Claude Code, Codex и Cursor. Переписки видны, но никогда не отмечаются сами.": ["Old versions and logs of Claude Code, Codex and Cursor. Conversations are listed but never selected for you.", "Alte Versionen und Protokolle von Claude Code, Codex und Cursor. Unterhaltungen werden angezeigt, aber nie automatisch ausgewählt.", "Versiones antiguas y registros de Claude Code, Codex y Cursor. Las conversaciones se muestran, pero nunca se marcan solas.", "Старі версії та журнали Claude Code, Codex і Cursor. Розмови видно, але вони ніколи не позначаються самі."],
         "Какие приложения перестанут запускаться в macOS 28 и как убрать их вместе с хвостами.": ["Which apps will stop opening in macOS 28, and a way to remove them with their leftovers.", "Welche Apps unter macOS 28 nicht mehr starten und wie du sie samt Resten entfernst.", "Qué apps dejarán de abrirse en macOS 28 y cómo eliminarlas con sus restos.", "Які застосунки перестануть запускатися в macOS 28 і як прибрати їх разом із залишками."],
-        "Чёрный экран на всех мониторах, чтобы стереть пыль. Кнопка внизу боковой панели.": ["A black screen on every display so you can wipe off the dust. The button is at the bottom of the sidebar.", "Schwarzer Bildschirm auf allen Monitoren zum Staubwischen. Der Knopf ist unten in der Seitenleiste.", "Pantalla negra en todos los monitores para quitar el polvo. El botón está al final de la barra lateral.", "Чорний екран на всіх моніторах, щоб стерти пил. Кнопка внизу бічної панелі."],
         "Честный размер дубликатов": ["Honest duplicate sizes", "Ehrliche Größe von Duplikaten", "Tamaño real de los duplicados", "Чесний розмір дублікатів"],
         "Копии, удаление которых может не освободить место, помечены «до» и не отмечаются сами.": ["Copies that may not free any space when deleted are marked “up to” and aren't selected for you.", "Kopien, deren Löschen womöglich keinen Platz freigibt, sind mit „bis zu“ markiert und nicht vorausgewählt.", "Las copias que quizá no liberen espacio al borrarlas llevan «hasta» y no se marcan solas.", "Копії, видалення яких може не звільнити місце, позначені «до» і не вибираються самі."],
         "Проверка новой версии": ["Update check", "Update-Prüfung", "Comprobación de versiones", "Перевірка нової версії"],

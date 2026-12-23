@@ -246,11 +246,6 @@ struct Sidebar: View {
             }
             Spacer(minLength: 4)
             VStack(alignment: .leading, spacing: 1) {
-                Button { ScreenWipe.shared.start() } label: {
-                    label(icon: "display", title: L("Протереть экран"), on: false) { EmptyView() }
-                }
-                .buttonStyle(.plain)
-                .help(L("Чёрный экран на всех мониторах, чтобы стереть пыль. Выход — Esc."))
                 row(.history)
                 Button { showSettings.toggle() } label: {
                     label(icon: "gearshape", title: L("Настройки"), on: false) { EmptyView() }
@@ -710,7 +705,6 @@ struct MenuBarView: View {
             NSApp.activate(ignoringOtherApps: true)
             openWindow(id: "main")
         }
-        Button(L("Протереть экран")) { ScreenWipe.shared.start() }
         Button(L("Выйти")) { NSApp.terminate(nil) }.keyboardShortcut("q")
     }
 }
