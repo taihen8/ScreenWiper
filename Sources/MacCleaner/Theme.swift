@@ -34,9 +34,12 @@ enum Theme {
                                dark: NSColor(red: 0.11, green: 0.12, blue: 0.15, alpha: 1))
     /// Карточки.
     static let card = dynamic(light: .white, dark: NSColor(red: 0.15, green: 0.16, blue: 0.20, alpha: 1))
-    /// Боковая панель и вторичные кнопки — тёплый беж.
+    /// Боковая панель — тёплый беж.
     static let mist = dynamic(light: NSColor(red: 0.945, green: 0.93, blue: 0.91, alpha: 1),
                               dark: NSColor(red: 0.13, green: 0.14, blue: 0.18, alpha: 1))
+    /// Вторичные кнопки и метки: в тёмной теме светлее карточки, иначе кнопка на ней пропадает.
+    static let control = dynamic(light: NSColor(red: 0.945, green: 0.93, blue: 0.91, alpha: 1),
+                                 dark: NSColor(red: 0.21, green: 0.225, blue: 0.27, alpha: 1))
     static let hair = dynamic(light: NSColor(red: 0.91, green: 0.90, blue: 0.88, alpha: 1),
                               dark: NSColor(white: 1, alpha: 0.08))
     static let muted = dynamic(light: NSColor(red: 0.38, green: 0.40, blue: 0.45, alpha: 1),
@@ -233,7 +236,7 @@ struct InkButton: ButtonStyle {
                     switch kind {
                     case .primary: Capsule().fill(Theme.gradient)
                     case .danger: Capsule().fill(Theme.dangerFill)
-                    case .outline: Capsule().fill(Theme.mist)
+                    case .outline: Capsule().fill(Theme.control)
                     }
                 }
             )

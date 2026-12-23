@@ -222,7 +222,7 @@ struct HistoryRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(url.lastPathComponent).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Theme.ink).lineLimit(1)
-                    Pill(text: record.source, fg: Theme.muted, bg: Theme.mist)
+                    Pill(text: record.source, fg: Theme.muted, bg: Theme.control)
                 }
                 Text(FS.prettyPath(url.deletingLastPathComponent()))
                     .font(Theme.label(11.5)).foregroundStyle(Theme.muted)
