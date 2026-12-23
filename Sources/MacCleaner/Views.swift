@@ -231,8 +231,8 @@ struct Sidebar: View {
                             .tracking(0.8)
                             .foregroundStyle(Theme.muted)
                             .padding(.leading, 12)
-                            .padding(.top, 10)
-                            .padding(.bottom, 3)
+                            .padding(.top, 8)
+                            .padding(.bottom, 2)
                         ForEach(g.panes) { p in row(p) }
                     }
                 }
@@ -242,7 +242,7 @@ struct Sidebar: View {
             // Мягкий край показывает, что список можно прокрутить.
             .overlay(alignment: .bottom) {
                 LinearGradient(colors: [Theme.mist.opacity(0), Theme.mist], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 18).allowsHitTesting(false)
+                    .frame(height: 12).allowsHitTesting(false)
             }
             Spacer(minLength: 4)
             VStack(alignment: .leading, spacing: 1) {
