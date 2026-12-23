@@ -23,6 +23,8 @@ enum WhatsNew {
                  text: "Редкие приложения, Desktop Wiper, История и Карта диска теперь выглядят как остальные разделы."),
             Item(icon: "textformat.size", title: "Текст легче читать",
                  text: "Кнопки, ссылки и подписи стали контрастнее."),
+            Item(icon: "speedometer", title: "Меньше нагружает Mac",
+                 text: "Открытая Главная заметно меньше занимает процессор."),
         ]),
         Release(version: "1.3.0", items: [
             Item(icon: "sparkles", title: "Что нового",
